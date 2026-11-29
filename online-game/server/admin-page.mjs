@@ -8,10 +8,27 @@ export const adminPage = `<!doctype html><html lang="ko"><head><meta charset="ut
 <body class="admin"><main><header><h1>출근 게임 관리자</h1><a href="/">게임 메인</a></header>
 <nav class="admin-tabs" aria-label="관리자 메뉴">
 <button type="button" data-panel="overview" aria-controls="overview" aria-current="true">운영 요약</button>
-<button type="button" data-panel="usage" aria-controls="usage">API 사용 현황</button>
+<button type="button" data-panel="journey" aria-controls="journey">출근 흐름</button>
+<button type="button" data-panel="usage" aria-controls="usage">서비스 사용</button>
 <button type="button" data-panel="history" aria-controls="history">요청 이력</button>
+<button type="button" data-panel="errors" aria-controls="errors">오류 로그</button>
 <button type="button" data-panel="basis" aria-controls="basis">집계 근거·실행 이력</button>
 </nav>
+<section id="audit-controls" hidden>
+<h2>조회 조건</h2>
+<form id="filters">
+<label>시작일 <input name="from" type="date"></label><label>종료일 <input name="to" type="date"></label>
+<label>코스 <select name="course"><option value="">전체 코스</option><option value="gongdeok-chungjeongno-office-walk">지하철 · 공덕 → 시청역</option><option value="gongdeok-chungjeongno-260-office-walk">버스 · 260번</option></select></label>
+<label>사용자 ID <input name="user" maxlength="36"></label>
+<label>작업 <select name="action"><option value="">전체 작업</option></select></label>
+<label>결과 <select name="outcome"><option value="">전체</option><option value="ALLOW">허용</option><option value="BLOCK">차단</option><option value="FAIL">실패</option></select></label>
+<label>검색 (ID·오류 코드·위치) <input name="search" maxlength="80"></label>
+<label><input name="includeAdmin" type="checkbox" value="1"> 관리자 자체 요청 포함</label><button>필터 적용</button>
+</form>
+<p>코스 필터는 해당 코스 플레이와 공통 요청을 함께 포함합니다. 코스에 연결되지 않은 서버 오류도 오류 로그에서 확인할 수 있습니다.</p>
+<p id="audit-period"></p><button id="audit-refresh">새로고침</button>
+${feedback('audit')}
+</section>
 <div id="overview">
 <section aria-labelledby="completion-title">
 <h2 id="completion-title">오늘의 공식 완주 현황</h2><p id="completion-date">서울 기준</p>
@@ -24,10 +41,18 @@ export const adminPage = `<!doctype html><html lang="ko"><head><meta charset="ut
 ${feedback('completion')}
 <button type="button" data-panel="basis">집계 기준·근거 보기</button>
 </section>
-<section>
-<h2>공식 완주 집계 자동화</h2>
-<ol class="admin-flow"><li>공식 완주 기록 저장</li><li>오늘의 기록 자동 집계</li><li>관리자 현황 갱신</li></ol>
-<p>공식 기록이 저장되면 서버가 자동으로 집계합니다.<br>이 화면은 5초마다 최신 결과를 확인합니다.</p>
+<section aria-labelledby="overview-metrics-title"><h2 id="overview-metrics-title">선택 기간 운영 지표</h2>
+<p id="overview-audit" role="status">조회 중…</p><button id="overview-audit-retry" hidden>다시 시도</button><dl class="admin-metrics">
+<div><dt>신규 가입</dt><dd id="overview-signups">—</dd><small>선택 기간에 가입한 계정</small></div>
+<div><dt>활동 계정</dt><dd id="overview-active-users">—</dd><small>선택 기간에 플레이한 로그인 계정</small></div>
+<div><dt>API 요청</dt><dd id="overview-requests">—</dd><small>선택 기간에 처리한 요청</small></div>
+<div><dt>서버 오류 (5xx)</dt><dd id="overview-server-errors">—</dd><small>서버 내부 오류로 응답한 요청 수</small></div>
+<div><dt>응답 시간 p95</dt><dd id="overview-p95">—</dd><small>요청 95%가 이 시간 이내에 응답</small></div></dl>
+<button type="button" data-panel="errors">오류 로그 보기</button>
+</section>
+<section><h2>완주 집계 자동화</h2>
+<ol class="admin-flow"><li>공식 완주 저장</li><li>일일 집계 반영</li><li>관리자 현황 갱신</li></ol>
+<p>공식 완주 저장 시 자동 집계하며, 화면은 30초 간격으로 갱신합니다.</p>
 <dl class="admin-facts">
 <dt>마지막 실행 계기</dt><dd id="completion-cause">조회 중…</dd>
 <dt>실행 결과</dt><dd id="completion-result">조회 중…</dd>
@@ -37,34 +62,22 @@ ${feedback('completion')}
 <h3>오늘의 최근 집계 실행</h3>
 ${feedback('recent')}<ul id="recent-runs"></ul>
 </section>
-<section><h2>API 요청 결과 요약</h2><p id="overview-audit" role="status"></p>
-<button id="overview-audit-retry" hidden>다시 시도</button>
-<button type="button" data-panel="usage">API 사용 현황 보기</button></section>
 </div>
-<section id="audit-controls" hidden>
-<h2>API 조회 필터</h2>
-<p>서울 기준으로 시작일과 종료일을 모두 포함합니다. 시작일이 비어 있으면 현재 시각부터 7일 전, 종료일이 비어 있으면 현재 시각까지 조회합니다.</p>
-<form id="filters">
-<label>시작일 (이날 00:00부터) <input name="from" type="date"></label>
-<label>종료일 (이날 하루까지) <input name="to" type="date"></label>
-<label>사용자 ID <input name="user" maxlength="36"></label>
-<label>작업 <select name="action"><option value="">전체</option></select></label>
-<label>결과 <select name="outcome"><option value="">전체</option><option value="ALLOW">허용</option><option value="BLOCK">차단</option><option value="FAIL">실패</option></select></label>
-<button>조회</button>
-</form>
-<p id="audit-period"></p><button id="audit-refresh">현재 페이지 새로고침</button>
-${feedback('audit')}
-</section>
+<section id="journey" hidden><h2>코스별 출근 흐름</h2><p>선택 기간에 시작한 플레이 기준입니다.</p>
+<div class="table-wrap" tabindex="0"><table><thead><tr><th>코스</th><th>시작</th><th>완주</th><th>진행 중</th><th>취소</th><th>무효</th><th>완주율</th></tr></thead><tbody id="journey-rows"></tbody></table></div></section>
 <section id="usage" hidden>
-<h2>선택 기간의 API 사용 현황</h2><p id="usage-summary"></p><p id="transit-summary"></p>
+<h2>서비스 사용 현황</h2><p id="usage-summary"></p>
 <div class="admin-columns"><div><h3>API별 요청 수</h3><ul id="actions"></ul></div>
 <div><h3>사용자별 요청 수</h3><ul id="users"></ul>${pager('users')}</div></div>
 </section>
 <section id="history" hidden>
-<h2>선택 기간의 요청 이력</h2><p id="requests-empty"></p>
+<h2>요청 이력</h2><p id="requests-empty"></p>
 <div class="table-wrap" tabindex="0" aria-label="API 요청 이력"><table><thead><tr><th>시각 (KST)</th><th>사용자</th><th>작업</th><th>결과</th><th>상세</th></tr></thead>
 <tbody id="requests"></tbody></table></div>${pager('requests')}
 </section>
+<section id="errors" hidden><h2>오류 로그</h2><p>서버 5xx 응답과 기록된 예외를 함께 표시합니다. 원본 메시지·스택·비밀값은 저장하지 않고, 유형·코드·발생 위치와 원인 요약만 보여줍니다.</p>
+<p id="errors-summary"></p><p id="errors-empty"></p>${feedback('errors')}
+<div class="table-wrap" tabindex="0" aria-label="서버 오류 로그"><table><thead><tr><th>발생 시각</th><th>작업</th><th>오류 유형·코드</th><th>발생 위치</th><th>원인</th><th>연결 ID</th></tr></thead><tbody id="errors-rows"></tbody></table></div>${pager('errors')}</section>
 <section id="basis" hidden>
 <h2 id="basis-title" tabindex="-1">집계 근거·실행 이력</h2>
 <form id="basis-filter"><label>집계 대상일 (서울) <input name="date" type="date" required></label><button>조회</button></form>

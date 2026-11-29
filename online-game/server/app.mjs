@@ -1,7 +1,8 @@
 import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { authentication } from './auth.mjs';
-import { audit, dashboard, detail, prune } from './audit.mjs';
+import { audit, dashboard, detail, errorLog, prune } from './audit.mjs';
+import { errorSummary, logError } from './errors.mjs';
 import { transaction } from './db.mjs';
 import { advance, allow, block, fail, ranking, records, start, uuid } from './plays.mjs';
 import { courses } from './rules.mjs';
@@ -15,7 +16,7 @@ const routes={
   logout:['POST','member'],courses:['GET','member'],records:['GET','player'],ranking:['GET','player'],
   'play-start':['POST','player'],'play-progress':['POST','player'],'play-finish':['POST','player'],
   'play-cancel':['POST','player'],transit:['GET','member'],
-  'admin-page':['GET','admin'],'admin-audit':['GET','admin'],'admin-detail':['GET','admin'],
+  'admin-page':['GET','admin'],'admin-audit':['GET','admin'],'admin-detail':['GET','admin'],'admin-errors':['GET','admin'],
   'admin-completions':['GET','admin'],'admin-completion-evidence':['GET','admin'],
   'admin-completion-runs':['GET','admin'],'admin-completion-recalculate':['POST','admin'],
   'audit-prune':['GET','cron'],
@@ -98,11 +99,11 @@ export function app(pool,config,{fetcher=fetch,clock=Date.now,scheduleCompletion
   async function refreshSavedRecord(run) {
     try {
       await transaction(pool,db=>refreshCompletions(db,run,clock));
-    } catch {
-      try {await transaction(pool,db=>logCompletionFailure(db,run,new Date(clock())));}
+    } catch (error) {
+      try {await transaction(pool,db=>logCompletionFailure(db,run,new Date(clock()),error));}
       catch {
         console.error(JSON.stringify({event:'aggregate_log_failed',runId:run.id,requestId:run.requestId,
-          playId:run.playId,reason:'aggregate_error'}));
+          playId:run.playId,...errorSummary(error)}));
       }
     }
   }
@@ -165,6 +166,7 @@ export function app(pool,config,{fetcher=fetch,clock=Date.now,scheduleCompletion
       case 'admin-page':return {...allow({},200,'admin_page'),html:adminPage};
       case 'admin-audit':return dashboard(db,url,actions);
       case 'admin-detail':return detail(db,url);
+      case 'admin-errors':return errorLog(db,url,actions);
       case 'admin-completions':return allow(await completionOverview(db,seoulDate(ctx.at)));
       case 'admin-completion-evidence':return allow(await completionEvidence(db,evidenceDate(url,ctx.at),evidenceCursor(url)));
       case 'admin-completion-runs':return allow(await completionRuns(db,evidenceDate(url,ctx.at),runCursor(url)));
@@ -210,11 +212,16 @@ export function app(pool,config,{fetcher=fetch,clock=Date.now,scheduleCompletion
         await audit(db,ctx,output,performance.now()-started);
         return output;
       });
-    } catch {
+    } catch (error) {
       result=fail(503,'service_error');
       ctx.user=ctx.verifiedUser;
-      try {await transaction(pool,db=>audit(db,ctx,result,performance.now()-started));}
-      catch {console.error(JSON.stringify({event:'audit_write_failed',requestId:ctx.id,action:ctx.action,reason:'service_error'}));}
+      const safeError=errorSummary(error);
+      try {await transaction(pool,async db=>{
+        await audit(db,ctx,result,performance.now()-started);
+        await logError(db,{requestId:ctx.id,playId:ctx.playId,at:ctx.at,action:ctx.action,error});
+      });}
+      catch {console.error(JSON.stringify({event:'request_error_log_failed',requestId:ctx.id,action:ctx.action,
+        ...safeError}));}
     }
     if (result.savedRecord) {
       const {playId,finishedAt}=result.savedRecord;

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
+import { logError } from './errors.mjs';
 import { courses, officialRules } from './rules.mjs';
 
 const zone = 'Asia/Seoul';
@@ -94,8 +95,10 @@ async function logRun(db, run, end, status, previous, summary, reason = null) {
   [run.id, run.cause, run.requestId, run.playId, run.date, run.start, end, status, previous, summary, reason]);
 }
 
-export async function logCompletionFailure(db, run, end) {
+export async function logCompletionFailure(db, run, end, error) {
   await logRun(db, run, end, 'failed', null, null, 'aggregate_error');
+  if (error) await logError(db,{requestId:run.requestId,playId:run.playId,runId:run.id,
+    at:end,action:'completion-aggregate',error});
 }
 
 export async function refreshCompletions(db, run, now) {
@@ -115,9 +118,9 @@ export async function refreshCompletions(db, run, now) {
     await db.query("SET LOCAL statement_timeout = '18s'");
     await db.query('RELEASE SAVEPOINT daily_completion');
     return { runId: run.id, status };
-  } catch {
+  } catch (error) {
     await db.query('ROLLBACK TO SAVEPOINT daily_completion');
-    await logCompletionFailure(db, run, new Date(now()));
+    await logCompletionFailure(db, run, new Date(now()), error);
     await db.query('RELEASE SAVEPOINT daily_completion');
     return { runId: run.id, status: 'failed' };
   }

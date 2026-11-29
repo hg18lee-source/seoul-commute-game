@@ -145,7 +145,7 @@ export function startDailyCompletions({api, element, setAccount}) {
         const data = await api('admin-completion-'+id+'?'+params);
         if (token !== revision) return;
         if (data.versions) $('evidence-versions').replaceChildren(...data.versions.map(row =>
-          element('li',course(row.course)+' · '+row.rules)));
+          element('li',course(row.course))));
         $(id+'-rows').replaceChildren(...data.rows.map(item => {
           const row = element('tr');
           for (const value of values(item)) {
@@ -208,7 +208,7 @@ export function startDailyCompletions({api, element, setAccount}) {
     }
   };
   refresh();
-  setInterval(() => { if (!document.hidden) refresh(); }, 5000);
+  setInterval(() => { if (!document.hidden) refresh(); }, 30000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   return panel => {
     if (panel === 'basis' && !targetDate) {

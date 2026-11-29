@@ -6,10 +6,15 @@ const actions = {
   logout:'로그아웃', courses:'공식 코스 조회', records:'내 기록 조회', ranking:'랭킹 조회',
   'play-start':'게임 시작', 'play-progress':'게임 진행 기록', 'play-finish':'완주 기록 제출',
   'play-cancel':'게임 취소', transit:'교통 정보 조회', 'admin-page':'관리자 화면 열기',
-  'admin-audit':'API 사용 현황·이력 조회', 'admin-detail':'요청 상세 조회', 'admin-completions':'오늘의 공식 완주 조회',
+  'admin-audit':'관리자 운영 지표·요청 조회', 'admin-errors':'오류 로그 조회', 'admin-detail':'요청 상세 조회', 'admin-completions':'오늘의 공식 완주 조회',
   'admin-completion-evidence':'집계 근거 조회', 'admin-completion-runs':'집계 실행 이력 조회',
   'admin-completion-recalculate':'관리자 재계산', 'audit-prune':'오래된 요청 이력 정리',
 };
+const courseNames = {
+  'gongdeok-chungjeongno-office-walk':'지하철 · 공덕 → 충정로',
+  'gongdeok-chungjeongno-260-office-walk':'버스 260번 · 공덕 → 충정로',
+};
+const courseLabel = code => courseNames[code] ?? (String(code ?? '').startsWith('gongdeok-') ? '이전 임시 코스' : (code ?? '—'));
 const outcomes = {ALLOW:'허용', BLOCK:'차단', FAIL:'실패'};
 const reasons = {
   credentials:'로그인 정보 불일치', role_denied:'접근 권한 없음', login_required:'로그인 필요',
@@ -20,11 +25,13 @@ const reasons = {
   admin_detail:'요청 상세 조회 완료', unknown_api:'등록되지 않은 API',
 };
 const label = (map, code) => Object.hasOwn(map, code) ? map[code] : (code ?? '—');
-const count = value => Number(value).toLocaleString('ko-KR')+'건';
+const count = value => Number.isFinite(Number(value)) ? Number(value).toLocaleString('ko-KR')+'건' : '—';
 const form = $('filters');
 const groups = {
   usage:{page:0, next:false, pager:'users'},
   history:{page:0, next:false, pager:'requests', cursors:[]},
+  journey:{page:1,next:false},
+  errors:{page:0,next:false,pager:'errors'},
 };
 let filters = new URLSearchParams(new FormData(form));
 let panel = 'overview', revision = 0, summary;
@@ -45,13 +52,43 @@ function summaryText(metrics) {
 function renderSummary(data) {
   summary = data.metrics;
   $('overview-audit').textContent = $('audit-period').textContent+' · '+summaryText(summary);
-  $('usage-summary').textContent = summaryText(summary)+' · 전체 등록 사용자 '+data.users+'명';
-  $('transit-summary').textContent = '교통 조회 '+count(summary.transit_requests)+' · 캐시 응답 '+count(summary.cache_hits)+
-    ' · 실제 외부 호출 '+count(summary.external_calls)+' (실패 '+count(summary.external_failures)+')';
+  $('overview-signups').textContent = count(data.users);
+  $('overview-active-users').textContent = count(data.activeUsers);
+  $('overview-requests').textContent = count(summary.requests);
+  $('overview-server-errors').textContent = count(summary.server_errors);
+  $('overview-p95').textContent = Number(summary.p95_ms).toLocaleString('ko-KR')+' ms';
+  $('usage-summary').textContent = summaryText(summary)+' · 선택 기간 신규 가입 '+count(data.users);
   const select = form.elements.action;
   if (select.options.length === 1) {
     for (const action of data.actions) select.add(new Option(label(actions,action),action));
   }
+}
+
+function renderJourney(data) {
+  $('journey-rows').replaceChildren(...data.journey.map(item => {
+    const row = element('tr');
+    row.append(element('td',courseLabel(item.course)), element('td',count(item.started)),
+      element('td',count(item.completed)),element('td',count(item.active)),element('td',count(item.cancelled)),
+      element('td',count(item.invalid)),element('td',item.completion_rate+'%'));
+    return row;
+  }));
+  if (!data.journey.length) {
+    const row=element('tr'), cell=element('td','선택 기간에 시작된 플레이가 없습니다.');
+    cell.colSpan=7; row.append(cell); $('journey-rows').append(row);
+  }
+}
+
+function renderErrors(data) {
+  $('errors-summary').textContent = '선택 기간 오류 '+count(data.summary.total)+' · 최근 24시간 '+count(data.summary.last_24h);
+  $('errors-empty').textContent = data.rows.length ? '' : '오류 로그가 없습니다.';
+  $('errors-rows').replaceChildren(...data.rows.map(item => {
+    const row = element('tr');
+    const ids = [item.request_id&&'요청 '+item.request_id,item.play_id&&'플레이 '+item.play_id,item.run_id&&'집계 '+item.run_id].filter(Boolean).join(' · ')||'—';
+    row.append(element('td',stamp(item.occurred_at)),element('td',label(actions,item.action)),
+      element('td',[item.error_type,item.error_code].filter(Boolean).join(' · ')),element('td',item.source??'—'),
+      element('td',item.reason),element('td',ids));
+    return row;
+  }));
 }
 
 function renderUsage(data) {
@@ -100,13 +137,20 @@ async function load(number) {
   const params = new URLSearchParams(filters);
   params.set('page', number);
   if (target === 'history' && group.cursors[number]) params.set('before', group.cursors[number]);
-  if (!summary) $('overview-audit').textContent = 'API 요청 결과 조회 중…';
-  feedback('audit','조회 중…');
+  if (!summary) $('overview-audit').textContent = '운영 지표 조회 중…';
+  if (target === 'errors') feedback('errors','오류 로그 조회 중…');
+  else feedback('audit','조회 중…');
   group?.update(group.page, false, true);
   try {
-    const data = await api('admin-audit?'+params);
+    const data = await api((target === 'errors' ? 'admin-errors?' : 'admin-audit?')+params);
     if (token !== revision) return;
+    if (target === 'errors') {
+      renderErrors(data); group.page=data.page; group.next=data.next;
+      group.update(group.page,group.next); feedback('errors','');
+      return;
+    }
     renderSummary(data);
+    if (target === 'journey') renderJourney(data);
     if (group) {
       if (target === 'usage') renderUsage(data);
       if (target === 'history') {
@@ -128,6 +172,11 @@ async function load(number) {
     const text = message+(summary ? ' 이전 조회 결과를 표시합니다.' : '');
     if (target === 'overview') $('overview-audit').textContent = summary
       ? $('audit-period').textContent+' · '+summaryText(summary)+' · '+text : text;
+    if (target === 'errors') {
+      feedback('errors','오류 로그를 불러오지 못했습니다. 이전 조회 결과가 있으면 유지합니다.',true);
+      $('errors-retry').onclick=()=>load(number);
+      return;
+    }
     feedback('audit',text,true);
     $('overview-audit-retry').hidden = target !== 'overview';
     retry = () => load(number);
@@ -145,8 +194,8 @@ function applyFilters() {
     if (group.cursors) group.cursors = [];
     group.update(0, false);
   }
-  for (const id of ['requests','actions','users']) $(id).replaceChildren();
-  for (const id of ['usage-summary','transit-summary','requests-empty']) $(id).textContent = '';
+  for (const id of ['requests','actions','users','journey-rows','errors-rows']) $(id).replaceChildren();
+  for (const id of ['usage-summary','requests-empty','errors-empty','errors-summary']) $(id).textContent = '';
   load(1);
 }
 
@@ -190,7 +239,7 @@ async function loadDetail() {
     add('사유 코드 · 설명',request.reason+' · '+label(reasons,request.reason));
     add('관련 플레이 ID',request.play_id ?? '—');
     if (play) {
-      add('플레이 코스 · 규칙 버전',play.course+' · '+play.rules);
+      add('플레이 코스',courseLabel(play.course));
       add('플레이 상태 · 사유',play.status+' · '+(play.invalid_reason ?? '—'));
       add('플레이 시작 · 최근 확인 (KST)',stamp(play.started_at)+' / '+stamp(play.seen_at));
     }
@@ -220,7 +269,7 @@ $('audit-refresh').onclick = () => load(groups[panel]?.page || 1);
 $('audit-retry').onclick = $('overview-audit-retry').onclick = () => retry?.();
 form.onsubmit = event => {event.preventDefault(); applyFilters();};
 for (const group of Object.values(groups)) {
-  group.update = pager(group.pager, delta => load(group.page+delta));
+  group.update = group.pager ? pager(group.pager, delta => load(group.page+delta)) : () => {};
 }
 const showCompletion = startDailyCompletions({api,element,setAccount});
 for (const button of document.querySelectorAll('[data-panel]')) {
@@ -245,5 +294,6 @@ for (const button of document.querySelectorAll('[data-panel]')) {
     else load(groups[target]?.page || 1);
   };
 }
+$('#errors-retry').onclick=()=>load(groups.errors.page||1);
 updatePeriod();
 load(1);

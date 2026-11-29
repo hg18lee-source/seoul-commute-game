@@ -124,7 +124,11 @@ test('login error parity, cookies, same-origin requests, and player/admin isolat
   assert.equal((await alpha('play-start',{course:routes.rail},{csrf:false})).status,403);
   assert.equal((await alpha('admin-audit')).status,403);
   assert.equal((await alpha('admin-detail')).status,403);
-  assert.equal((await alpha('/administrator')).status,403);
+  const playerAdminPage=await alpha('/administrator');
+  assert.equal(playerAdminPage.status,403);
+  assert.match(playerAdminPage.body,/현재 계정은 관리자 권한이 없습니다/);
+  assert.match(playerAdminPage.body,/href="\/\?admin=1"/);
+  assert.match(playerAdminPage.body,/관리자 계정으로 로그인/);
   assert.equal((await browser()('/administrator')).status,401);
   await pool.query("INSERT INTO commute_users(id,nickname,login_id,password_hash,role) VALUES ($1,'운영자','운영자',$2,'admin')",
     [randomUUID(),await passwords(pepper).create(adminPassword)]);

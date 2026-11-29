@@ -123,10 +123,14 @@ export function app(pool,config,{fetcher=fetch,clock=Date.now,scheduleCompletion
     }
     if (permission!=='public'&&!session.user) {
       const denied=block(401,session.invalid?'session_invalid':'login_required');
-      if (ctx.action==='admin-page') denied.html='<!doctype html><meta charset="utf-8"><title>관리자 인증</title><p>관리자 로그인이 필요합니다. <a href="/?admin=1">관리자 로그인</a>';
+      if (ctx.action==='admin-page') denied.html='<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>관리자 인증</title><h1>관리자 로그인이 필요합니다</h1><p>관리자 계정으로 로그인해 주세요.</p><a href="/?admin=1">관리자 로그인</a>';
       return denied;
     }
-    if (['admin','player'].includes(permission)&&permission!==session.user.role) return block(403,'role_denied');
+    if (['admin','player'].includes(permission)&&permission!==session.user.role) {
+      const denied=block(403,'role_denied');
+      if (ctx.action==='admin-page') denied.html='<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>관리자 인증</title><h1>관리자 계정이 필요합니다</h1><p>현재 계정은 관리자 권한이 없습니다. 관리자 계정으로 다시 로그인해 주세요.</p><a href="/?admin=1">관리자 계정으로 로그인</a>';
+      return denied;
+    }
     if (mutating) {
       if (request.headers.get('origin')!==url.origin) return block(403,'origin');
       if (session.user&&permission!=='public'&&!auth.validCsrf(session,request.headers.get('x-csrf-token'))) return block(403,'csrf');

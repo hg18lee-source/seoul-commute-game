@@ -60,6 +60,10 @@ export function accountInterface({openDialog,closeDialog,button,menu,start,timeT
       submit.disabled=exit.disabled=true;
       status.textContent='처리 중…';
       try {
+        if (admin&&currentAccount()) {
+          await api('logout',{});
+          setAccount(null);
+        }
         setAccount((await api(mode,{nickname,password})).user);
         if (admin) location.assign('/administrator');
         else menu();

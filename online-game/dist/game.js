@@ -532,7 +532,7 @@ try {setAccount((await api('session')).user);} catch {}
 menu();
 bind();
 $('loading').hidden=true;
-if (!currentAccount()&&new URLSearchParams(location.search).has('admin')) ui.accountForm('admin-login');
+if (new URLSearchParams(location.search).has('admin')) ui.accountForm('admin-login');
 try {
   world=new World($('world'),await loadCommuter());
   if (!run) world.setStage('street',{intro:true,connectedEntrance:true});

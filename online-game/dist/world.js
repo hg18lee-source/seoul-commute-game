@@ -15,10 +15,11 @@ function sign(parent,text,w,h,x,y,z,bg='#214f43',fg='#fff9e9',size=52){const key
 function tree(parent,x,z){cylinder(parent,.16,3.5,0x8a7253,x,1.75,z);for(let i=0;i<3;i++){const leaves=new THREE.Mesh(new THREE.IcosahedronGeometry(1.65-i*.15,0),mat([0x819552,0x728b4d,0x9ba15e][i]));leaves.position.set(x+(i-1)*.55,3.7+i*.4,z+(i%2)*.3);leaves.castShadow=true;parent.add(leaves);}cube(parent,2.2,.32,2.2,0xbcc3a4,x,.16,z);}
 function bench(parent,x,z){cube(parent,2.2,.15,.65,C.wood,x,.6,z);cube(parent,2.2,.6,.1,C.wood,x,1,z+.3);for(const s of [-1,1])cube(parent,.1,.55,.5,C.ink,x+s*.8,.3,z);}
 
+
 export class World{
- constructor(canvas,heroModel,{signal}={}){this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.14;this.scene=new THREE.Scene();this.scene.background=new THREE.Color(0xdbe5d7);this.scene.fog=new THREE.Fog(0xdbe5d7,38,145);this.camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,230);this.scene.add(new THREE.HemisphereLight(0xfff7df,0x889c7d,2.1));this.sun=new THREE.DirectionalLight(0xfff1cd,3);this.sun.position.set(-28,45,16);this.sun.castShadow=true;this.sun.shadow.mapSize.set(1024,1024);Object.assign(this.sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45,near:1,far:110});this.sun.shadow.bias=-.0008;this.scene.add(this.sun);this.root=new THREE.Group();this.scene.add(this.root);this.hero=new THREE.Group();this.hero.add(heroModel);this.heroModel=heroModel;this.scene.add(this.hero);this.heroAnimator=new CommuterMotion(heroModel);this.moveOrigin=new THREE.Vector2();this.desiredYaw=0;this.commandedSpeed=0;this.transit={};this.npcs=[];this.spots=[];this.mode='street';this.bounds={minX:-8,maxX:8,minZ:-51,maxZ:35};this.intro=true;this.portal=null;this.vehicleRoot=null;this.streetBus=null;this.platformTrains=[];this.cityMotion=[];this.resize();addEventListener('resize',()=>this.resize(),{signal});}
+ constructor(canvas,heroModel,{signal}={}){this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.14;this.scene=new THREE.Scene();this.scene.background=new THREE.Color(0xdbe5d7);this.scene.fog=new THREE.Fog(0xdbe5d7,38,145);this.camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,230);this.scene.add(new THREE.HemisphereLight(0xfff7df,0x889c7d,2.1));this.sun=new THREE.DirectionalLight(0xfff1cd,3);this.sun.position.set(-28,45,16);this.sun.castShadow=true;this.sun.shadow.mapSize.set(1024,1024);Object.assign(this.sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45,near:1,far:110});this.sun.shadow.bias=-.0008;this.scene.add(this.sun);this.root=new THREE.Group();this.scene.add(this.root);this.hero=new THREE.Group();this.hero.add(heroModel);this.heroModel=heroModel;this.scene.add(this.hero);this.heroAnimator=new CommuterMotion(heroModel);this.moveOrigin=new THREE.Vector2();this.desiredYaw=0;this.commandedSpeed=0;this.transit={};this.npcs=[];this.spots=[];this.mode='street';this.bounds={minX:-8,maxX:8,minZ:-51,maxZ:35};this.intro=true;this.busOnly=false;this.trainOnly=false;this.portal=null;this.cameraFadeObjects=[];this.vehicleRoot=null;this.streetBus=null;this.platformTrains=[];this.cityMotion=[];this.resize();addEventListener('resize',()=>this.resize(),{signal});}
  resize(){this.camera.aspect=innerWidth/innerHeight;this.camera.updateProjectionMatrix();this.renderer.setSize(innerWidth,innerHeight);}
- clear(){this.scene.remove(this.root);const npcMaterials=new Set(),npcSkeletons=new Set();this.root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry&&!o.userData.sharedGeometry)o.geometry.dispose();if(o.isSkinnedMesh&&o.skeleton)npcSkeletons.add(o.skeleton);for(const material of Array.isArray(o.material)?o.material:[o.material])if(material?.userData.npcOwned)npcMaterials.add(material);});for(const skeleton of npcSkeletons)skeleton.dispose();for(const material of npcMaterials)material.dispose();this.root=new THREE.Group();this.scene.add(this.root);this.npcs=[];this.spots=[];this.portal=null;this.vehicleRoot=null;this.streetBus=null;this.platformTrains=[];this.cityMotion=[];this.gate=null;this.traffic=null;}
+ clear(){this.scene.remove(this.root);for(const beam of this.cameraFadeObjects??[])beam.material.dispose();const npcMaterials=new Set(),npcSkeletons=new Set();this.root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry&&!o.userData.sharedGeometry)o.geometry.dispose();if(o.isSkinnedMesh&&o.skeleton)npcSkeletons.add(o.skeleton);for(const material of Array.isArray(o.material)?o.material:[o.material])if(material?.userData.npcOwned)npcMaterials.add(material);});for(const skeleton of npcSkeletons)skeleton.dispose();for(const material of npcMaterials)material.dispose();this.root=new THREE.Group();this.scene.add(this.root);this.npcs=[];this.spots=[];this.portal=null;this.cameraFadeObjects=[];this.vehicleRoot=null;this.streetBus=null;this.platformTrains=[];this.cityMotion=[];this.gate=null;this.traffic=null;}
  floor(w,d,color=C.pavement){cube(this.root,w,.2,d,color,0,-.12,0);}
  spot(id,label,x,z,meta={}){const marked=meta.boarding||meta.alighting,ring=new THREE.Mesh(new THREE.RingGeometry(marked?1.05:.62,marked?1.28:.72,40),new THREE.MeshBasicMaterial({color:marked?0xffd334:0xa6e5b0,transparent:true,opacity:.95,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(x,marked&&this.mode==='platform'?.335:.025,z);this.root.add(ring);const spot={id,label,x,z,ring,...meta};this.spots.push(spot);if(marked){const height=this.mode==='platform'?1.65:.75,y=height/2+.04,text=meta.boarding?'탑승 위치':this.mode==='vehicle'?'하차 위치':'하차 후 전진';sign(this.root,text,2.8,.64,x,this.mode==='platform'?2.75:1.9,z-1.15,'#e6b820','#172f2b');const beacon=cylinder(this.root,.09,height,0xffd334,x,y,z-.72,12);beacon.material=mat(0xffd334,{emissive:0xffb900,emissiveIntensity:1.8,roughness:.35});spot.beacon=beacon;}return spot;}
  people(count,area={x:7,z:45,offset:0}){for(let i=0;i<count;i++){const npc=createNpc(this.heroModel,i),x=Math.sin(i*9.27)*area.x,z=(i/count-.5)*area.z+area.offset,spacing=area.z/count,roam=Math.min(7.8,spacing*.38*(area.roamMultiplier??1));const safeX=this.mode==='street'&&this.connectedEntrance&&this.npcBlocked(x,z)?STATION_ENTRANCE.opening.left-.55:x;npc.g.position.set(safeX,0,z);npc.baseX=safeX;npc.baseZ=z;npc.minZ=Math.max(area.offset-area.z/2,z-roam);npc.maxZ=Math.min(area.offset+area.z/2,z+roam);this.root.add(npc.g);this.npcs.push(npc);}}
@@ -32,6 +33,22 @@ export class World{
   const root=new THREE.Group();
   root.name='공덕역 대합실 연결 통로';
   this.root.add(root);
+  const entryPortal=new THREE.Group();
+  entryPortal.name='대합실 진입 포탈';
+  entryPortal.position.set(e.exit.x,e.landing.y,e.exit.z-.38);
+  const entryRing=new THREE.Mesh(new THREE.TorusGeometry(.92,.13,10,44),new THREE.MeshStandardMaterial({color:0x55edc1,emissive:0x079f79,emissiveIntensity:2.4,roughness:.25}));
+  entryRing.position.y=1.28;
+  entryPortal.add(entryRing);
+  const entryFill=new THREE.Mesh(new THREE.CircleGeometry(.80,40),new THREE.MeshBasicMaterial({color:0x5ff0c5,transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false}));
+  entryFill.position.y=1.28;
+  entryPortal.add(entryFill);
+  const entryFloor=new THREE.Mesh(new THREE.RingGeometry(.94,1.16,44),new THREE.MeshBasicMaterial({color:0x39ddb0,transparent:true,opacity:.9,side:THREE.DoubleSide}));
+  entryFloor.rotation.x=-Math.PI/2;
+  entryFloor.position.y=.012;
+  entryPortal.add(entryFloor);
+  sign(entryPortal,'대합실 입구',2.65,.48,0,2.78,-.025,'#075e49','#f2fff8',58);
+  root.add(entryPortal);
+  this.portal=entryPortal;
   const slab=(x0,x1,z0,z1,y0,y1,color)=>cube(root,x1-x0,y1-y0,z1-z0,color,
     (x0+x1)/2,(y0+y1)/2,(z0+z1)/2);
   const stone=0xa69e91, floor=0x88847a, ceiling=0xb9b3a9, trim=0x565751, width=.22;
@@ -160,10 +177,15 @@ export class World{
   cube(this.root,.36,.40,65,data.line==='2'?0x4a815a:0x745792,x,1.75,0);
  }
  for(let z=-26;z<=27;z+=6.5){
-  cube(this.root,7.8,.12,.54,0x959991,0,3.43,z);
-  cube(this.root,5.2,.075,.22,0xe9efdf,0,3.35,z,{emissive:0xebefdf,emissiveIntensity:.64});
+  for(const [w,h,d,color,x,y,extra] of [[7.8,.12,.54,0x959991,0,3.43,{}],[5.2,.075,.22,0xe9efdf,0,3.35,{emissive:0xebefdf,emissiveIntensity:.64}]]){
+   const beam=cube(this.root,w,h,d,color,x,y,z,extra);
+   beam.material=beam.material.clone();
+   beam.material.transparent=true;
+   beam.userData.fadeNearCamera=true;
+   this.cameraFadeObjects.push(beam);
+  }
  }
- cube(this.root,10,.4,65,0xd4d2b9,0,.1,0);for(const s of [-1,1]){cube(this.root,.32,.02,62,0xe6cb66,s*4.6,.32,0);cube(this.root,1,.2,68,0x4e5e51,s*9,-.1,0);for(let i=0;i<11;i++)cube(this.root,2.3,.12,.15,0x35463b,s*9,-.02,-30+i*6);const train=new THREE.Group();this.root.add(train);train.position.x=s*9;this.platformTrains.push(train);cube(train,5,3.6,58,0xe2e4d7,0,1.6,-3);cube(train,5.05,.22,58,Number(data.line)===5?0x9274b1:0x679156,0,1.1,-3);for(let i=0;i<11;i++){cube(train,.05,1,2.3,0x5a7870,-s*2.53,2,-28+i*5);cube(train,.06,2.4,1.2,0x859d86,-s*2.54,1.4,-25+i*5);}const neighbor=data.neighbors?.[s===-1?0:1]||'다음 역';sign(this.root,`${s===-1?'←':'→'}  ${neighbor} 방면`,6,.8,s*5.4,3.7,-3,Number(data.line)===5?'#80679b':'#497a50');if(data.rightExit)continue;if(s===COURSE.direction)this.spot('train-board','노란 표시에서 탑승',CHECKPOINTS.trainBoard.platform.x,CHECKPOINTS.trainBoard.platform.z,{direction:s,boarding:true});else this.spot(s===-1?'train-left':'train-right',`${neighbor} 방면 탑승`,s*4,0,{direction:s});}for(let i=0;i<5;i++){cube(this.root,.6,6,.6,0xc9cbb7,0,3,-24+i*13);sign(this.root,`${data.station}   ${data.line}`,2,.55,0,2.3,-23.65+i*13,'#e7e8d5','#45634a');}bench(this.root,1,17);sign(this.root,`${data.station}역`,5,1,0,4,13,'#4c7152');if(data.rightExit)this.rightExitGuide();else{this.spot('exit','역 출구',0,CHECKPOINTS.stationExit.platform.z,data.station===COURSE.destination?{alighting:true}:{});if(data.station===COURSE.destination)this.spot('platform-alight','하차 위치',0,CHECKPOINTS.trainAlight.platform.z,{alighting:true});}this.bounds={minX:-4.45,maxX:4.45,minZ:-25,maxZ:25};this.people(7,{x:3.6,z:35,offset:-3,roamMultiplier:3});}
+ cube(this.root,10,.4,65,0xd4d2b9,0,.1,0);for(const s of [-1,1]){cube(this.root,.32,.02,62,0xe6cb66,s*4.6,.32,0);cube(this.root,1,.2,68,0x4e5e51,s*9,-.1,0);for(let i=0;i<11;i++)cube(this.root,2.3,.12,.15,0x35463b,s*9,-.02,-30+i*6);const train=new THREE.Group();this.root.add(train);train.position.x=s*9;this.platformTrains.push(train);cube(train,5,3.6,58,0xe2e4d7,0,1.6,-3);cube(train,5.05,.22,58,Number(data.line)===5?0x9274b1:0x679156,0,1.1,-3);for(let i=0;i<11;i++){cube(train,.05,1,2.3,0x5a7870,-s*2.53,2,-28+i*5);cube(train,.06,2.4,1.2,0x859d86,-s*2.54,1.4,-25+i*5);}const neighbor=data.neighbors?.[s===-1?0:1]||'다음 역';sign(this.root,`${s===-1?'←':'→'}  ${neighbor} 방면`,6,.8,s*5.4,3.7,-3,Number(data.line)===5?'#80679b':'#497a50');if(data.rightExit)continue;if(s===COURSE.direction)this.spot('train-board','노란 표시에서 탑승',CHECKPOINTS.trainBoard.platform.x,CHECKPOINTS.trainBoard.platform.z,{direction:s,boarding:true});else this.spot(s===-1?'train-left':'train-right',`${neighbor} 방면 탑승`,s*4,0,{direction:s});}for(let i=0;i<5;i++){const z=-24+i*13;cube(this.root,.6,6,.6,0xc9cbb7,0,3,z);sign(this.root,`${data.station}   ${data.line}`,2,.55,0,2.3,z+.35,'#e7e8d5','#45634a');}bench(this.root,1,17);sign(this.root,`${data.station}역`,5,1,0,4,13,'#4c7152');if(data.rightExit)this.rightExitGuide();else{this.spot('exit','역 출구',0,CHECKPOINTS.stationExit.platform.z,data.station===COURSE.destination?{alighting:true}:{});if(data.station===COURSE.destination)this.spot('platform-alight','하차 위치',0,CHECKPOINTS.trainAlight.platform.z,{alighting:true});}this.bounds={minX:-4.45,maxX:4.45,minZ:-25,maxZ:25};this.people(7,{x:3.6,z:35,offset:-3,roamMultiplier:3});}
  rightExitGuide() {
   const arrows=new THREE.Shape();
   arrows.moveTo(0,.54);
@@ -200,12 +222,19 @@ export class World{
 
   const {x,z,radius}=RIGHT_STATION_EXIT;
   const portal=new THREE.Group();
-  portal.name='출구로 이동';
+  portal.name='출구 포탈';
   portal.position.set(x,.331,z);
-  const ring=new THREE.Mesh(new THREE.RingGeometry(radius-.09,radius,48),mat(0x176c5c,{side:THREE.DoubleSide,emissive:0x296b59}));
-  ring.rotation.x=-Math.PI/2;
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.12,.13,10,48),new THREE.MeshStandardMaterial({color:0x54e6bd,emissive:0x119a77,emissiveIntensity:2.1,roughness:.28,metalness:.12}));
+  ring.position.y=1.22;
   portal.add(ring);
-  sign(portal,'출구로 이동',2.1,.35,0,1.14,0,'#164e44','#eefff4');
+  const fill=new THREE.Mesh(new THREE.CircleGeometry(1.0,40),new THREE.MeshBasicMaterial({color:0x62e9c2,transparent:true,opacity:.23,side:THREE.DoubleSide,depthWrite:false}));
+  fill.position.y=1.22;
+  portal.add(fill);
+  const floorRing=new THREE.Mesh(new THREE.RingGeometry(1.12,1.32,48),new THREE.MeshBasicMaterial({color:0x47e3b7,side:THREE.DoubleSide,transparent:true,opacity:.85}));
+  floorRing.rotation.x=-Math.PI/2;
+  floorRing.position.y=-.29;
+  portal.add(floorRing);
+  sign(portal,'출구 포탈',2.3,.42,0,2.72,0,'#164e44','#eefff4');
   this.root.add(portal);
  }
  vehicle(data){const isBus=data.type==='bus';this.floor(isBus?5:6,30,0xa6b09a);for(const x of [-3.1,3.1]){cube(this.root,.12,.85,30,0xe5e3ce,x,.4,0);for(let i=0;i<8;i++){cube(this.root,.1,1.5,.12,0x899e89,x,1.6,-13+i*3.7);cube(this.root,.12,.12,3.7,0xc4cbb6,x,2.5,-13+i*3.7);}}for(let i=0;i<7;i++)for(const side of [-1,1]){const z=-10+i*3.2;cube(this.root,.9,.3,.95,isBus?0x729683:0x8597ab,side*1.45,.46,z);cube(this.root,.16,.78,.95,isBus?0x658773:0x7b899b,side*1.94,.96,z);this.spot(`seat-${side}-${i}`,'좌석에 앉기',side*1.45,z,{seat:true,side,seatX:side*1.45,seatYaw:side===1?Math.PI/2:-Math.PI/2});}for(let z=-10;z<=10;z+=5)cylinder(this.root,.035,2.7,0xbecab4,.7,1.35,z);cube(this.root,.05,.05,26,0xc4d0be,.7,2.6,0);for(let z=-10;z<=10;z+=2.5){const ring=new THREE.Mesh(new THREE.TorusGeometry(.13,.023,6,12),mat(0xe8ebd4));ring.position.set(.7,1.78,z);this.root.add(ring);cube(this.root,.025,.72,.025,0xd5d7c7,.7,2.24,z);}this.vehicleSignLine=isBus?'7016':`${data.line}호선`;this.vehicleSignColor=isBus?'#385c48':'#4a6c51';this.vehicleSignText='';this.vehicleSign=null;this.setVehicleDestination('다음 '+(data.next||'다음 역'));this.spot('alight','열린 문으로 하차',0,-10.9,{alighting:true});if(isBus){cube(this.root,.3,.4,.12,0xd85c45,1.4,1.3,-5);sign(this.root,'STOP',.5,.25,1.4,1.7,-4.9,'#a94e3e');this.spot('bell','하차 벨 누르기',1.1,-5);}for(let i=0;i<10;i++){const g=new THREE.Group();g.position.set(i%2?-10:10,0,-30+i*9);this.root.add(g);cube(g,5,12+i%3*5,6,[0xbac6ad,0xd0ceb5,0x9db8ac][i%3],0,6,0);tree(g,2,3);this.cityMotion.push(g);}this.bounds={minX:-1.9,maxX:1.9,minZ:-11,maxZ:11};this.people(isBus?5:7,{x:1.3,z:19,offset:0});if(!isBus){this.npcs.forEach((npc,i)=>{npc.stationary=true;if(i<3){npc.sitting=true;const side=i===1?1:-1,z=[-6.8,-3.6,2.8][i];npc.g.position.set(side*1.45,0,z);npc.animator.reset(side===1?Math.PI/2:-Math.PI/2);}else npc.g.position.set((i%2?-.45:.45),0,-2+i*2);});}}
@@ -254,6 +283,34 @@ export class World{
   }
   return this.blocked(x,z);
  }
+ constrainStationCamera(target){
+  if(!['hall','exit-hall','platform'].includes(this.mode))return target;
+  const hero=this.hero.position;
+  const focus=this.stationCameraFocus??=new THREE.Vector3();
+  const offset=this.stationCameraOffset??=new THREE.Vector3();
+  focus.set(hero.x,hero.y+1.48,hero.z);
+  offset.copy(target).sub(focus);
+  const distance=offset.length();
+  if(distance<.05)return target;
+  const direction=offset.multiplyScalar(1/distance);
+  const raycaster=this.stationCameraRaycaster??=new THREE.Raycaster();
+  raycaster.set(focus,direction);
+  raycaster.far=distance;
+  const hits=raycaster.intersectObjects(this.root.children,true).filter(item=>item.distance>.32&&item.object.visible);
+  const fadeHits=new Set(hits.filter(item=>item.object.userData.fadeNearCamera).map(item=>item.object));
+  for(const beam of this.cameraFadeObjects){
+   const {width,height,depth}=beam.geometry.parameters;
+   const nearCamera=Math.abs(target.x-beam.position.x)<width/2+.7
+    &&Math.abs(target.y-beam.position.y)<height/2+.65
+    &&Math.abs(target.z-beam.position.z)<depth/2+1.15;
+   const opacity=(fadeHits.has(beam)||nearCamera) ? 0.06 : 1;
+   beam.material.opacity=opacity;
+   beam.material.depthWrite=opacity>.5;
+  }
+  const hit=hits.find(item=>!item.object.userData.fadeNearCamera);
+  if(hit)target.copy(focus).addScaledVector(direction,Math.max(.72,hit.distance-.38));
+  return target;
+ }
  constrainEntranceCamera(target){
   if(this.arrivalCamera) {
     target.y=Math.min(target.y,3.05);
@@ -284,9 +341,11 @@ export class World{
   target.set(p.x,p.y-(seated?.45:0)+(underground?1.85:3.1),
     p.z+(underground?1.8:this.mode==='vehicle'?3.4:4.85));
   this.constrainEntranceCamera(target);
+  this.constrainStationCamera(target);
   const blend=1-Math.exp(-dt*8);
   this.camera.position.lerp(target,blend);
   this.constrainEntranceCamera(this.camera.position);
+  this.constrainStationCamera(this.camera.position);
   const e=STATION_ENTRANCE;
   const turning=this.entranceActive&&underground&&p.z<=e.sideOpening&&p.z>e.bend+.45&&p.x<e.turn.x-.3;
   this.cameraTurn=THREE.MathUtils.lerp(this.cameraTurn??0,turning?1:0,blend);

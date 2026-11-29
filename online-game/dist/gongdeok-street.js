@@ -78,7 +78,7 @@ function signage(parent,title,sub,w,h,x,y,z,yaw,background) {
   parent.add(sign);
 }
 
-export function buildGongdeok(parent,entranceAsset,busOnly=false,connected=false) {
+export function buildGongdeok(parent,entranceAsset,busOnly=false,connected=false,showBusStop=true) {
   const group=new THREE.Group();
   group.name='Gongdeok exterior';
   parent.add(group);
@@ -376,6 +376,7 @@ export function buildGongdeok(parent,entranceAsset,busOnly=false,connected=false
     frame(-6.72,1.4,-22.9,.075,2.8,.085);
     frame(-3.28,1.4,-22.9,.075,2.8,.085);
   }
+  if(showBusStop) {
   // Curbside shelter cantilevers above, keeping the existing boarding point unobstructed.
   const bz=-42.4;
   for (const z of [bz-2.30,bz+.28,bz+2.34]) frame(10.65,1.28,z,.114,2.55,.125);
@@ -397,6 +398,7 @@ export function buildGongdeok(parent,entranceAsset,busOnly=false,connected=false
   box(9.21,2.97,bz+2.55,2.45,.62,.14,0x385a4c,true);
   box(8.76,.017,-42,1.06,.023,3.14,0xbbad83);
   for (const z of [-43.53,-40.47]) box(8.76,.032,z,1.06,.014,.045,0xe4d9b4);
+  }
 
   for (const {surface,shape,cast,receive,matrices} of batches.values()) {
     const geometry=shape==='cylinder'?new THREE.CylinderGeometry(.5,.5,1,8):
@@ -411,12 +413,13 @@ export function buildGongdeok(parent,entranceAsset,busOnly=false,connected=false
   return group;
 }
 
-export function populateGongdeok(world,{busOnly=Boolean(world.busOnly)}={}) {
-  buildGongdeok(world.root,busOnly?null:world.transit.entrance,busOnly,world.connectedEntrance);
+export function populateGongdeok(world,{busOnly=Boolean(world.busOnly),trainOnly=Boolean(world.trainOnly)}={}) {
+  const showBusStop=!trainOnly;
+  buildGongdeok(world.root,busOnly?null:world.transit.entrance,busOnly,world.connectedEntrance,showBusStop);
   world.traffic=addTraffic(world.root);
-  world.streetBus=world.busModel(12.44,-42);
+  world.streetBus=showBusStop?world.busModel(12.44,-42):null;
   if(!busOnly&&!world.transit.entrance) world.spot('station','역으로 들어가기',-5,-24);
-  world.spot('bus',BUS_COURSE.busNumber+'번 버스 탑승',7,-42,{boarding:true,markerLabel:BUS_COURSE.busNumber+'번 탑승 위치'});
+  if(showBusStop)world.spot('bus',BUS_COURSE.busNumber+'번 버스 탑승',7,-42,{boarding:true,markerLabel:BUS_COURSE.busNumber+'번 탑승 위치'});
   world.bounds={minX:-10,maxX:10,minZ:-48,maxZ:32};
   world.people(14,{x:7,z:76,offset:-5,roamMultiplier:3});
 }

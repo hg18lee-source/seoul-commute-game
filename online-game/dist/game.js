@@ -60,8 +60,9 @@ function stage(mode,data={},before) {
   run.stage=mode;
   run.stageAt=run.time;
   world.busOnly=Boolean(run&&COURSES[run.course].transport==='bus');
+  world.trainOnly=Boolean(run&&COURSES[run.course].transport==='train');
   if(world.busOnly)world.transit={};
-  world.setStage(mode,{...data,busOnly:world.busOnly,
+  world.setStage(mode,{...data,busOnly:world.busOnly,trainOnly:world.trainOnly,
     connectedEntrance:mode==='street'&&run.rules===CONNECTED_ENTRANCE_RULES});
   if (before) capture('stage',before);
 }
@@ -73,7 +74,7 @@ function menu() {
   keys.clear();
   $('dialog').hidden=$('hud').hidden=$('mobile-controls').hidden=true;
   document.body.classList.remove('playing');
-  if(world)world.busOnly=false;
+  if(world){world.busOnly=false;world.trainOnly=false;}
   world?.setStage('street',{intro:true,connectedEntrance:true});
   ui.renderMenu();
 }

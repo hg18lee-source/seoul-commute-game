@@ -38,9 +38,11 @@ export class World{
   entryPortal.position.set(e.exit.x,e.landing.y,e.exit.z-.38);
   const entryRing=new THREE.Mesh(new THREE.TorusGeometry(.92,.13,10,44),new THREE.MeshStandardMaterial({color:0x55edc1,emissive:0x079f79,emissiveIntensity:2.4,roughness:.25}));
   entryRing.position.y=1.28;
+  entryRing.raycast=()=>{};
   entryPortal.add(entryRing);
   const entryFill=new THREE.Mesh(new THREE.CircleGeometry(.80,40),new THREE.MeshBasicMaterial({color:0x5ff0c5,transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false}));
   entryFill.position.y=1.28;
+  entryFill.raycast=()=>{};
   entryPortal.add(entryFill);
   const entryFloor=new THREE.Mesh(new THREE.RingGeometry(.94,1.16,44),new THREE.MeshBasicMaterial({color:0x39ddb0,transparent:true,opacity:.9,side:THREE.DoubleSide}));
   entryFloor.rotation.x=-Math.PI/2;
@@ -222,7 +224,7 @@ export class World{
 
   const {x,z,radius}=RIGHT_STATION_EXIT;
   const portal=new THREE.Group();
-  portal.name='출구 포탈';
+  portal.name='출구로 이동';
   portal.position.set(x,.331,z);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(1.12,.13,10,48),new THREE.MeshStandardMaterial({color:0x54e6bd,emissive:0x119a77,emissiveIntensity:2.1,roughness:.28,metalness:.12}));
   ring.position.y=1.22;

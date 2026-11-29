@@ -282,8 +282,11 @@ test('Vercel rewrite dispatch and database outage keep error metadata safe',asyn
     const response=await app(disconnected,config)(new Request(origin+'/api/session'));
     assert.equal(response.status,503);
     assert.deepEqual(await response.json(),{error:'service_error'});
-    assert.deepEqual(log,[{event:'audit_write_failed',requestId:response.headers.get('x-request-id'),action:'session',
-      reason:'service_error'}]);
+    assert.equal(log.length,1);
+    assert.deepEqual({event:log[0].event,requestId:log[0].requestId,action:log[0].action,
+      errorType:log[0].errorType,errorCode:log[0].errorCode,reason:log[0].reason},
+    {event:'request_error_log_failed',requestId:response.headers.get('x-request-id'),action:'session',
+      errorType:'Error',errorCode:null,reason:'분류되지 않은 서버 오류'});
     assert.equal(JSON.stringify(log).includes(errorPayload),false);
   } finally {console.error=original;}
 });

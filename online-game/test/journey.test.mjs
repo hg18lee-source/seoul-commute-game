@@ -257,7 +257,7 @@ test('right-side guide uses the safe floor, retains pillars, and is removed on s
   t.after(()=>{globalThis.document=oldDocument;});
   globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){}})})};
   const world=Object.assign(Object.create(World.prototype),{
-    root:new Group(),scene:new Group(),spots:[],npcs:[],platformTrains:[],mode:'platform',
+    root:new Group(),scene:new Group(),spots:[],npcs:[],platformTrains:[],cameraFadeObjects:[],mode:'platform',
     people(_count, area){this.crowdLimit=area.offset-area.z/2;},
   });
   world.scene.add(world.root);

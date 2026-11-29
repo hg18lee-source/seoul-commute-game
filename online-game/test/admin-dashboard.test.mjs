@@ -35,7 +35,6 @@ test('dashboard starts with loading values and separate filters for requests and
   }
   assert.match(adminPage, /id="filters"[^]*name="from"[^]*name="to"/);
   assert.match(adminPage, /id="basis-filter"><label>집계 대상일 \(서울\) <input name="date"/);
-  assert.match(adminPage, /공식 기록이 저장되면 서버가 자동으로 집계합니다\./);
-  assert.match(adminPage, /이 화면은 5초마다 최신 결과를 확인합니다\./);
+  assert.match(adminPage, /공식 완주 저장 시 자동 집계하며, 화면은 30초 간격으로 갱신합니다\./);
   assert.doesNotMatch(adminPage, /01:44\.9|id="completion-count">0건/);
 });

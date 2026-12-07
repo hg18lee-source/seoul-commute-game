@@ -463,3 +463,80 @@ test('daily completion refresh follows committed records, KST, authorization and
   assert.equal(emptyDay.latestRun,null);
   assert.ok(emptyDay.byCourse.every(row=>row.fastest===null));
 });
+
+test('operational monitoring enforces separate credentials and never changes official records',async()=>{
+  now=Date.parse('2001-02-06T03:40:00Z');
+  const monitorSecret=randomBytes(24).toString('hex'),reportSecret=randomBytes(24).toString('hex');
+  const monitoring=app(pool,{...config,monitorSecret,reportSecret},{clock:()=>now});
+  const operator=browser(admin.cookies(),monitoring);
+  await operator('admin-login',{nickname:'운영자',password:adminPassword});
+  const anon=browser(undefined,monitoring);
+  const headers=secret=>({headers:{Authorization:'Bearer '+secret}});
+  const slot=()=>Math.floor(now/120000);
+  const check=()=>anon('monitor-check',{slot:slot()},headers(monitorSecret));
+  assert.equal((await anon('admin-monitor',undefined,headers(monitorSecret))).status,401);
+  assert.equal((await operator('admin-monitor-run',{key:randomUUID()},{csrf:false})).status,403);
+  assert.equal((await operator('monitor-check',{slot:slot()})).status,403);
+  assert.equal((await anon('monitor-check',{slot:slot()},headers(reportSecret))).status,403);
+  assert.equal((await anon('monitor-report',undefined,headers(monitorSecret))).status,403);
+  assert.equal((await operator('admin-monitor')).body.automation,'setup');
+
+  const snapshot=()=>pool.query('SELECT * FROM commute_records ORDER BY play_id').then(result=>result.rows);
+  const before=await snapshot();
+  const manual=await operator('admin-monitor-run',{key:randomUUID()});
+  assert.equal(manual.body.success,true);
+  assert.deepEqual(manual.body.issues,[]);
+  assert.deepEqual((await operator('admin-monitor')).body.issues,[]);
+
+  await pool.query(`INSERT INTO commute_errors(id,occurred_at,action,error_type,reason)
+    VALUES($1,$2,'play-finish','Error','fixture')`,[randomUUID(),new Date(now-1000)]);
+  const simultaneous=await Promise.all([check(),check()]);
+  assert.deepEqual(simultaneous[0].body,simultaneous[1].body);
+  assert.deepEqual(simultaneous[0].body.issues,['errors']);
+  let view=(await operator('admin-monitor')).body;
+  const [issue]=view.issues;
+  assert.equal(issue.detections,1);
+  assert.equal((await operator('admin-monitor-ack',{id:issue.id})).status,200);
+  now+=120000;
+  await check();
+  view=(await operator('admin-monitor')).body;
+  assert.equal(view.issues[0].id,issue.id);
+  assert.equal(view.issues[0].detections,2);
+  assert.ok(view.issues[0].acknowledged_at);
+  assert.equal(view.issues[0].resolved_at,null);
+  now+=900000;
+  await check();
+  assert.ok((await operator('admin-monitor')).body.issues[0].resolved_at);
+  const report=await anon('monitor-report?date=2001-02-03',undefined,headers(reportSecret));
+  assert.equal(report.status,200);
+  assert.equal(report.body.zone,'Asia/Seoul');
+  assert.equal(report.body.count,28);
+  assert.ok(report.body.byCourse.every(row=>row.fastestTenths>0 && !Object.hasOwn(row,'playId')));
+  assert.deepEqual(await snapshot(),before);
+
+  const key='manual:'+randomUUID();
+  await pool.query('INSERT INTO commute_monitor_runs(run_key,source,attempted_at) VALUES($1,$2,$3)',
+    [key,'manual',new Date(now+1000)]);
+  now+=1000;
+  view=(await operator('admin-monitor')).body;
+  assert.equal(view.status,'delayed');
+  assert.equal(view.runs[0].finished_at,null);
+
+  const outage={kind:'outage',key:'fixture:1',at:now,firstAt:now-120000,detections:1,status:'success'};
+  const send=body=>anon('monitor-receipt',body,headers(monitorSecret));
+  assert.equal((await anon('monitor-receipt',outage,headers(reportSecret))).status,400);
+  assert.equal((await send(outage)).status,200);
+  assert.equal((await send(outage)).status,200);
+  now+=120000;
+  assert.equal((await send({...outage,key:'fixture:1:latest',at:now,detections:3})).status,200);
+  const incidents=()=>operator('admin-monitor').then(result=>result.body.issues.filter(issue=>issue.kind==='server'));
+  const [active]=await incidents();
+  assert.equal(active.detections,3);
+  assert.equal(Date.parse(active.first_at),outage.firstAt);
+  assert.equal(active.resolved_at,null);
+  now+=120000;
+  assert.equal((await send({kind:'recovery',key:outage.key,at:now,status:'success'})).status,200);
+  const [closed]=await incidents();
+  assert.equal(closed.id,active.id);
+  assert.equal(Date.parse(closed.resolved_at),now);
+});

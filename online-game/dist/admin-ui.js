@@ -1,3 +1,4 @@
+import { startMonitor } from './admin-monitor.js';
 import { api, element, setAccount } from './online.js';
 import { $, stamp, feedback, pager, startDailyCompletions } from './admin-completions.js';
 
@@ -8,6 +9,8 @@ const actions = {
   'play-cancel':'게임 취소', transit:'교통 정보 조회', 'admin-page':'관리자 화면 열기',
   'admin-audit':'관리자 운영 지표·요청 조회', 'admin-errors':'오류 로그 조회', 'admin-detail':'요청 상세 조회', 'admin-completions':'오늘의 공식 완주 조회',
   'admin-completion-evidence':'집계 근거 조회', 'admin-completion-runs':'집계 실행 이력 조회',
+  'admin-monitor':'자동 점검 조회', 'admin-monitor-run':'수동 점검', 'admin-monitor-ack':'문제 확인 표시',
+  'monitor-check':'예약 점검', 'monitor-report':'일일 운영 보고 조회', 'monitor-receipt':'자동화 결과 기록',
   'admin-completion-recalculate':'관리자 재계산', 'audit-prune':'오래된 요청 이력 정리',
 };
 const courseNames = {
@@ -271,6 +274,7 @@ form.onsubmit = event => {event.preventDefault(); applyFilters();};
 for (const group of Object.values(groups)) {
   group.update = group.pager ? pager(group.pager, delta => load(group.page+delta)) : () => {};
 }
+const showMonitor = startMonitor({api,element,$,stamp,setAccount});
 const showCompletion = startDailyCompletions({api,element,setAccount});
 for (const button of document.querySelectorAll('[data-panel]')) {
   button.onclick = () => {
@@ -290,10 +294,13 @@ for (const button of document.querySelectorAll('[data-panel]')) {
       document.querySelector('.admin-tabs [data-panel="'+target+'"]').focus();
     }
     showCompletion(panel);
-    if (target === 'basis') revision++;
+    if (target === 'monitor') { revision++; void showMonitor(); }
+    else if (target === 'basis') revision++;
     else load(groups[target]?.page || 1);
   };
 }
 $('errors-retry').onclick=()=>load(groups.errors.page||1);
 updatePeriod();
 load(1);
+
+if (location.hash === '#monitor') document.querySelector('[data-panel=monitor]').click();

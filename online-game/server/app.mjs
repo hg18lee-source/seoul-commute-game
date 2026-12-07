@@ -7,6 +7,7 @@ import { transaction } from './db.mjs';
 import { advance, allow, block, fail, ranking, records, start, uuid } from './plays.mjs';
 import { courses } from './rules.mjs';
 import { transit } from './transit.mjs';
+import { dailyReport, monitorView, recordMonitorReceipt, runMonitor } from './monitor.mjs';
 import { adminPage } from './admin-page.mjs';
 import { completionOverview, completionEvidence, completionRuns, logCompletionFailure,
   newCompletionRun, refreshCompletions, seoulDate } from './daily-completions.mjs';
@@ -19,6 +20,8 @@ const routes={
   'admin-page':['GET','admin'],'admin-audit':['GET','admin'],'admin-detail':['GET','admin'],'admin-errors':['GET','admin'],
   'admin-completions':['GET','admin'],'admin-completion-evidence':['GET','admin'],
   'admin-completion-runs':['GET','admin'],'admin-completion-recalculate':['POST','admin'],
+  'admin-monitor':['GET','admin'],'admin-monitor-run':['POST','admin'],'admin-monitor-ack':['POST','admin'],
+  'monitor-check':['POST','monitor'],'monitor-report':['GET','report'],'monitor-receipt':['POST','automation'],
   'audit-prune':['GET','cron'],
 };
 const actions=[...Object.keys(routes),'unknown'];
@@ -64,6 +67,7 @@ export function retentionDays(value) {
 export function configFrom(env=process.env) {
   return {pepper:env.PASSWORD_PEPPER,secure:env.VERCEL==='1'||env.COOKIE_SECURE==='1',
     cronSecret:env.CRON_SECRET,days:retentionDays(env.AUDIT_RETENTION_DAYS),
+    monitorSecret:env.COMMUTE_MONITOR_TOKEN,reportSecret:env.COMMUTE_REPORT_TOKEN,monitorMode:env.COMMUTE_MONITOR_MODE,
     seoulKey:env.SEOUL_OPENAPI_KEY,busKey:env.DATA_GO_KR_SERVICE_KEY};
 }
 
@@ -109,6 +113,39 @@ export function app(pool,config,{fetcher=fetch,clock=Date.now,scheduleCompletion
   }
   async function route(db, ctx, request, url) {
     const definition=routes[ctx.action];
+    if (definition && ['monitor','report','automation'].includes(definition[1])) {
+      const [method, permission] = definition;
+      if (method !== request.method) return {...block(405,'method'),allowMethod:method};
+      if (config.monitorSecret && config.monitorSecret === config.reportSecret) return block(503,'automation_setup');
+      const header = request.headers.get('authorization');
+      const monitor = config.monitorSecret?.length >= 32 && cronAuthorized(header, config.monitorSecret);
+      const report = config.reportSecret?.length >= 32 && cronAuthorized(header, config.reportSecret);
+      if (!(permission === 'monitor' ? monitor : permission === 'report' ? report : monitor || report))
+        return block(403,'automation_denied');
+      if (config.monitorMode === 'disabled') return block(503,'automation_disabled');
+      if (permission === 'report') {
+        const date = url.searchParams.has('date') ? evidenceDate(url,ctx.at) : seoulDate(ctx.at - 86_400_000);
+        if (date >= seoulDate(ctx.at) || date <= seoulDate(ctx.at - (config.days ?? 30) * 86_400_000)) return block(400,'report_date');
+        return allow(await dailyReport(db,date,ctx.at));
+      }
+      const body = await jsonBody(request);
+      if (permission === 'monitor') {
+        const current = Math.floor(ctx.at / 120_000);
+        if (!Number.isInteger(body.slot) || body.slot > current || body.slot < current - 10) return block(400,'monitor_slot');
+        return {...allow({}),monitorRequest:{key:'scheduled:' + body.slot,source:'scheduled'}};
+      }
+      const kinds = monitor ? ['heartbeat','probe','discord','outage','recovery'] : ['sheets'];
+      if (!kinds.includes(body.kind) || !['success','failed','disabled'].includes(body.status)
+        || (['outage','recovery'].includes(body.kind) && body.status !== 'success')
+        || (body.kind === 'probe' && body.status !== 'failed')
+        || (body.kind === 'outage' && (!Number.isSafeInteger(body.firstAt) || body.firstAt < 0 || body.firstAt > body.at
+          || !Number.isSafeInteger(body.detections) || body.detections < 1 || body.detections > 100000))
+        || typeof body.key !== 'string' || !/^[a-z0-9:-]{1,80}$/.test(body.key)
+        || !Number.isSafeInteger(body.at) || body.at < 0 || body.at > ctx.at + 60_000)
+        return block(400,'automation_receipt');
+      await recordMonitorReceipt(db,body);
+      return allow({});
+    }
     const mutating=request.method==='POST';
     const session=await auth.find(db,request.headers,mutating&&
       (ctx.action.startsWith('play-')||ctx.action==='logout'));
@@ -174,6 +211,17 @@ export function app(pool,config,{fetcher=fetch,clock=Date.now,scheduleCompletion
       case 'admin-completions':return allow(await completionOverview(db,seoulDate(ctx.at)));
       case 'admin-completion-evidence':return allow(await completionEvidence(db,evidenceDate(url,ctx.at),evidenceCursor(url)));
       case 'admin-completion-runs':return allow(await completionRuns(db,evidenceDate(url,ctx.at),runCursor(url)));
+      case 'admin-monitor':return allow(await monitorView(db,config,ctx.at));
+      case 'admin-monitor-run': {
+        if (!uuid(body.key)) return block(400,'monitor_key');
+        return {...allow({}),monitorRequest:{key:'manual:' + body.key,source:'manual'}};
+      }
+      case 'admin-monitor-ack': {
+        if (typeof body.id !== 'string' || !/^[1-9]\d{0,17}$/.test(body.id)) return block(400,'monitor_issue');
+        const updated = await db.query(`UPDATE commute_monitor_issues SET acknowledged_at=coalesce(acknowledged_at,$2)
+          WHERE id=$1 AND resolved_at IS NULL`,[body.id,new Date(ctx.at)]);
+        return updated.rowCount ? allow({}) : block(404,'monitor_issue');
+      }
       case 'admin-completion-recalculate': {
         const run=newCompletionRun({cause:'admin_recalculate',requestId:ctx.id,date:seoulDate(ctx.at),start:new Date(clock())});
         const result=await refreshCompletions(db,run,clock);
@@ -213,9 +261,18 @@ export function app(pool,config,{fetcher=fetch,clock=Date.now,scheduleCompletion
           if (!(error instanceof Rejected)) throw error;
           output=block(error.status,error.message);
         }
-        await audit(db,ctx,output,performance.now()-started);
+        if (!output.monitorRequest) await audit(db,ctx,output,performance.now()-started);
         return output;
       });
+      if (result.monitorRequest) {
+        const {key,source} = result.monitorRequest;
+        result.body = await runMonitor(pool,key,source,ctx.at);
+        if (!result.body.success) {
+          result.outcome = 'FAIL';
+          result.reason = 'monitor_check_failed';
+        }
+        await transaction(pool,db => audit(db,ctx,result,performance.now()-started));
+      }
     } catch (error) {
       result=fail(503,'service_error');
       ctx.user=ctx.verifiedUser;

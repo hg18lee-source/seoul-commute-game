@@ -54,7 +54,7 @@ export async function dashboard(db,url,actions) {
     data.push(course);
     where+=' AND (a.play_id IS NULL OR EXISTS (SELECT 1 FROM commute_plays p WHERE p.id=a.play_id AND p.course=$'+data.length+'))';
   }
-  const usageWhere=includeAdmin ? where : where+" AND a.action NOT LIKE 'admin-%' AND a.action<>'audit-prune'";
+  const usageWhere=includeAdmin ? where : where+" AND a.action NOT LIKE 'admin-%' AND a.action<>'audit-prune' AND a.action NOT LIKE 'monitor-%'";
   const join=' FROM commute_audit a LEFT JOIN commute_users u ON a.user_id=u.id WHERE '+usageWhere;
   const {rows:[users]}=await db.query('SELECT count(*) FILTER (WHERE created_at >= $1 AND created_at < $2)::int AS signups '+
     'FROM commute_users',data.slice(0,2));
@@ -93,6 +93,24 @@ export async function dashboard(db,url,actions) {
     period:{from:data[0].toISOString(),to:data[1].toISOString()}},200,'admin_view');
 }
 
+export const serverErrorRows=`WITH issue_rows AS (
+    SELECT coalesce(e.id,a.id) AS id,a.id AS request_id,coalesce(e.play_id,a.play_id) AS play_id,e.run_id,
+      a.at AS occurred_at,coalesce(e.action,a.action) AS action,coalesce(e.error_type,'HTTPError') AS error_type,
+      coalesce(e.error_code,'HTTP_'||a.http_status::text) AS error_code,coalesce(e.source,'API /api/'||a.action) AS source,
+      coalesce(e.reason,'서버가 HTTP '||a.http_status::text||' 응답 · '||a.reason) AS reason,
+      a.user_id,a.outcome,p.course
+    FROM commute_audit a
+    LEFT JOIN LATERAL (SELECT x.* FROM commute_errors x WHERE x.request_id=a.id ORDER BY x.occurred_at DESC LIMIT 1) e ON true
+    LEFT JOIN commute_plays p ON p.id=coalesce(e.play_id,a.play_id)
+    WHERE a.http_status>=500
+    UNION ALL
+    SELECT e.id,e.request_id,e.play_id,e.run_id,e.occurred_at,e.action,e.error_type,e.error_code,e.source,e.reason,
+      a.user_id,a.outcome,p.course
+    FROM commute_errors e LEFT JOIN commute_audit a ON a.id=e.request_id
+    LEFT JOIN commute_plays p ON p.id=e.play_id
+    WHERE NOT EXISTS (SELECT 1 FROM commute_audit a2 WHERE a2.id=e.request_id AND a2.http_status>=500)
+  )`;
+
 export async function errorLog(db,url,actions) {
   const p=url.searchParams, from=p.get('from'), to=p.get('to'), search=p.get('search')?.trim(),
     course=p.get('course'),action=p.get('action'),outcome=p.get('outcome'),user=p.get('user'),
@@ -115,28 +133,12 @@ export async function errorLog(db,url,actions) {
   if (search) {values.push('%'+search+'%');where+=' AND (request_id::text ILIKE $'+values.length+
     ' OR play_id::text ILIKE $'+values.length+' OR run_id::text ILIKE $'+values.length+
     ' OR error_code ILIKE $'+values.length+' OR source ILIKE $'+values.length+' OR reason ILIKE $'+values.length+')';}
-  const combined=`WITH issue_rows AS (
-    SELECT coalesce(e.id,a.id) AS id,a.id AS request_id,coalesce(e.play_id,a.play_id) AS play_id,e.run_id,
-      a.at AS occurred_at,coalesce(e.action,a.action) AS action,coalesce(e.error_type,'HTTPError') AS error_type,
-      coalesce(e.error_code,'HTTP_'||a.http_status::text) AS error_code,coalesce(e.source,'API /api/'||a.action) AS source,
-      coalesce(e.reason,'서버가 HTTP '||a.http_status::text||' 응답 · '||a.reason) AS reason,
-      a.user_id,a.outcome,p.course
-    FROM commute_audit a
-    LEFT JOIN LATERAL (SELECT x.* FROM commute_errors x WHERE x.request_id=a.id ORDER BY x.occurred_at DESC LIMIT 1) e ON true
-    LEFT JOIN commute_plays p ON p.id=coalesce(e.play_id,a.play_id)
-    WHERE a.http_status>=500
-    UNION ALL
-    SELECT e.id,e.request_id,e.play_id,e.run_id,e.occurred_at,e.action,e.error_type,e.error_code,e.source,e.reason,
-      a.user_id,a.outcome,p.course
-    FROM commute_errors e LEFT JOIN commute_audit a ON a.id=e.request_id
-    LEFT JOIN commute_plays p ON p.id=e.play_id
-    WHERE NOT EXISTS (SELECT 1 FROM commute_audit a2 WHERE a2.id=e.request_id AND a2.http_status>=500)
-  )`;
+
   const offset=values.length+1;
-  const {rows}=await db.query(`${combined} SELECT id,request_id,play_id,run_id,occurred_at,action,error_type,error_code,source,reason`+
+  const {rows}=await db.query(`${serverErrorRows} SELECT id,request_id,play_id,run_id,occurred_at,action,error_type,error_code,source,reason`+
     ' FROM issue_rows WHERE '+where+' ORDER BY occurred_at DESC,id DESC LIMIT 26 OFFSET $'+offset,
   [...values,(page-1)*25]);
-  const {rows:[summary]}=await db.query(`${combined} SELECT count(*)::int AS total,
+  const {rows:[summary]}=await db.query(`${serverErrorRows} SELECT count(*)::int AS total,
     count(*) FILTER (WHERE occurred_at >= now()-interval '24 hours')::int AS last_24h FROM issue_rows WHERE `+where,values);
   return allow({rows:rows.slice(0,25),page,next:rows.length>25,summary},200,'admin_errors');
 }

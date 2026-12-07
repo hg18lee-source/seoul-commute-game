@@ -13,6 +13,7 @@ export const adminPage = `<!doctype html><html lang="ko"><head><meta charset="ut
 <button type="button" data-panel="history" aria-controls="history">요청 이력</button>
 <button type="button" data-panel="errors" aria-controls="errors">오류 로그</button>
 <button type="button" data-panel="basis" aria-controls="basis">집계 근거·실행 이력</button>
+<button type="button" data-panel="monitor" aria-controls="monitor">자동 점검</button>
 </nav>
 <section id="audit-controls" hidden>
 <h2>조회 조건</h2>
@@ -91,4 +92,18 @@ ${feedback('evidence')}<div class="table-wrap" tabindex="0" aria-label="공식 �
 <dialog id="detail" aria-labelledby="detail-title"><form method="dialog"><button>닫기</button></form>
 <h2 id="detail-title">요청 상세</h2><p id="detail-status" role="status"></p><button id="detail-retry" hidden>다시 시도</button>
 <div id="detail-content"></div></dialog>
+<div id="monitor" hidden>
+<section><h2>자동 점검과 알림</h2><button id="monitor-run">지금 점검</button>
+<p id="monitor-feedback" role="status"></p>
+<dl class="admin-metrics">
+<div><dt>자동화</dt><dd id="monitor-automation">—</dd></div>
+<div><dt>점검 상태</dt><dd id="monitor-status">—</dd></div>
+<div><dt>마지막 시도</dt><dd id="monitor-attempt">—</dd></div>
+<div><dt>마지막 성공</dt><dd id="monitor-success">—</dd></div>
+<div><dt>다음 예정</dt><dd id="monitor-next">—</dd></div>
+</dl></section>
+<section><h2>확인할 문제</h2><div id="monitor-open"></div></section>
+<section><h2>해결 이력</h2><div id="monitor-resolved"></div></section>
+<section><h2>최근 실행 이력</h2><ul id="monitor-history"></ul></section>
+</div>
 </main><script type="module" src="/admin-ui.js"></script></body></html>`;

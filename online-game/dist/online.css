@@ -163,3 +163,8 @@ body.playing .top-right a { display: none; }
 .result-breakdown dd { margin: 0; font-variant-numeric: tabular-nums; }
 #dialog .result-actions { margin-top: .75rem; flex-wrap: wrap; }
 #dialog .result-actions .btn { flex: 1 1 8rem; }
+
+.monitor-card { border: 1px solid var(--line); border-radius: .6rem; padding: .8rem; margin-block: .6rem; }
+.monitor-card h3 { margin-top: 0; }
+.monitor-card button { margin: .2rem .4rem .2rem 0; }
+#monitor dd { overflow-wrap: anywhere; }

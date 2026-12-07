@@ -2,6 +2,8 @@ name: Commute checks
 
 on:
   pull_request:
+  push:
+    branches: [handoff/resume]
   workflow_dispatch:
 
 permissions:
@@ -23,6 +25,7 @@ jobs:
       - run: npm exec -- playwright install --with-deps chromium
         working-directory: online-game
       - run: node --test tutorial/tests/*.test.mjs
+      - run: node --test automation/runner.test.mjs online-game/test/browser/monitor.test.mjs
       - run: bash tutorial/run-local.sh --test
       - run: bash tutorial/run-local.sh --browser
       - uses: actions/upload-artifact@v4

@@ -30,7 +30,7 @@ const index=await readFile(new URL('index.html',source),'utf8');
 await writeFile(new URL('index.html',output),
   index.replace('</head>','<meta name="commute-tutorial" content="enabled">\n</head>').replace(/(["'])\.\/(game\.js|style\.css|online\.css)\1/g,(_,q,name)=>q+prefix+name+q));
 // Administrator HTML is rendered by the server and uses these local root paths.
-for (const name of ['admin-ui.js','admin-completions.js','online.js','style.css','online.css','credits.html'])
+for (const name of ['admin-ui.js','admin-monitor.js','admin-completions.js','online.js','style.css','online.css','credits.html'])
   await cp(new URL(name,source),new URL(name,output));
 
 await mkdir(new URL(prefix+'tutorial/',output),{recursive:true});

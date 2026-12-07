@@ -294,6 +294,6 @@ for (const button of document.querySelectorAll('[data-panel]')) {
     else load(groups[target]?.page || 1);
   };
 }
-$('#errors-retry').onclick=()=>load(groups.errors.page||1);
+$('errors-retry').onclick=()=>load(groups.errors.page||1);
 updatePeriod();
 load(1);

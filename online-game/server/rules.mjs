@@ -142,7 +142,7 @@ function vehicleChange(a,b,vehicleAt,course) {
   const direction=r.index+r.direction<0||r.index+r.direction>endIndex(a) ? -r.direction : r.direction;
   const nextIndex=r.index+direction;
   return n.direction===direction&&n.index===nextIndex
-    &&n.bell===(r.type==='bus'&&nextIndex===course.destinationIndex);
+    &&n.bell===r.bell;
 }
 
 function bellChange(a,b) {

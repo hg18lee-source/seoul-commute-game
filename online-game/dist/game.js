@@ -247,7 +247,9 @@ function rideStep() {
       return;
     }
     if(r.type==='bus'&&r.index===course.destinationIndex){
-      finish(false,course.destinationLabel+' 정류장을 지나쳤습니다. 다시 도전하세요.');
+      finish(false,r.bell
+        ? course.destinationLabel+' 정류장에서 내리지 못했습니다. 다시 도전하세요.'
+        : '하차벨을 누르지 않아 충정로역에서 내리지 못했습니다.');
       return;
     }
     r.open=false;
@@ -301,7 +303,8 @@ function action() {
     return;
   }
   const before=snapshot();
-  if (run.stage==='street'&&COURSES[run.course].transport==='bus'&&spot?.id==='bus') {
+  if (run.stage==='street'&&COURSES[run.course].transport==='bus'&&spot?.id==='bus'
+      &&near(CHECKPOINTS.busStop.street.x,CHECKPOINTS.busStop.street.z,CHECKPOINTS.busStop.street.radius+.01)) {
     const door=doorTiming(COURSES[run.course].busDoorSeconds);
     if(door.open)ride('bus',run.busIndex===BUS_STOPS.length-1?-1:1);
     else notice(COURSES[run.course].busNumber+'번 버스가 정류장에 도착할 때까지 '+Math.ceil(door.remaining)+'초 기다리세요.');
@@ -370,7 +373,9 @@ function refresh() {
       if (world.streetBus) world.streetBus.position.z=CHECKPOINTS.busStop.street.z-Math.min(45,Math.max(0,doorTiming(BUS_COURSE.busDoorSeconds).remaining-1)*3);
       if(course.transport==='bus') {
         guide=course.busNumber+'번 · '+BUS_STOPS[course.startBusIndex]+' 정류장 · 노란 탑승 표시';
-        if(spot?.id==='bus') {
+        if(spot?.id==='bus'&&!near(CHECKPOINTS.busStop.street.x,CHECKPOINTS.busStop.street.z,CHECKPOINTS.busStop.street.radius+.01)) {
+          hint='노란 탑승 표시 중앙으로 더 가까이 이동하세요';
+        } else if(spot?.id==='bus') {
           const door=doorTiming(course.busDoorSeconds);
           hint=door.open?'E · 정차한 '+course.busNumber+'번 버스 탑승':'정류장에서 대기 · 버스 도착까지 '+Math.ceil(door.remaining)+'초';
         }

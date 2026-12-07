@@ -87,7 +87,7 @@ export async function journey(client,setTime,start,course,{pause=false, secondRe
     await board('bus',BUS_COURSE.startBusIndex);
     for (let i=BUS_COURSE.startBusIndex+1;i<=BUS_COURSE.destinationIndex;i++) {
       await tick(elapsed+BUS_COURSE.busTravelSeconds,0,4);
-      await vehicle({index:i,open:true,bell:i===BUS_COURSE.destinationIndex});
+      await vehicle({index:i,open:true});
       if (i===BUS_COURSE.destinationIndex) {
         await tick(elapsed+2,1.1,-5);
         const before=point;

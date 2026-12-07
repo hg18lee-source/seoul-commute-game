@@ -20,10 +20,12 @@ export class World{
  constructor(canvas,heroModel,{signal}={}){this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.14;this.scene=new THREE.Scene();this.scene.background=new THREE.Color(0xdbe5d7);this.scene.fog=new THREE.Fog(0xdbe5d7,38,145);this.camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,230);this.scene.add(new THREE.HemisphereLight(0xfff7df,0x889c7d,2.1));this.sun=new THREE.DirectionalLight(0xfff1cd,3);this.sun.position.set(-28,45,16);this.sun.castShadow=true;this.sun.shadow.mapSize.set(1024,1024);Object.assign(this.sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45,near:1,far:110});this.sun.shadow.bias=-.0008;this.scene.add(this.sun);this.root=new THREE.Group();this.scene.add(this.root);this.hero=new THREE.Group();this.hero.add(heroModel);this.heroModel=heroModel;this.scene.add(this.hero);this.heroAnimator=new CommuterMotion(heroModel);this.moveOrigin=new THREE.Vector2();this.desiredYaw=0;this.commandedSpeed=0;this.transit={};this.npcs=[];this.spots=[];this.mode='street';this.bounds={minX:-8,maxX:8,minZ:-51,maxZ:35};this.intro=true;this.busOnly=false;this.trainOnly=false;this.portal=null;this.cameraFadeObjects=[];this.vehicleRoot=null;this.streetBus=null;this.platformTrains=[];this.cityMotion=[];this.resize();addEventListener('resize',()=>this.resize(),{signal});}
  resize(){this.camera.aspect=innerWidth/innerHeight;this.camera.updateProjectionMatrix();this.renderer.setSize(innerWidth,innerHeight);}
  clear(){this.scene.remove(this.root);for(const beam of this.cameraFadeObjects??[])beam.material.dispose();const npcMaterials=new Set(),npcSkeletons=new Set();this.root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry&&!o.userData.sharedGeometry)o.geometry.dispose();if(o.isSkinnedMesh&&o.skeleton)npcSkeletons.add(o.skeleton);for(const material of Array.isArray(o.material)?o.material:[o.material])if(material?.userData.npcOwned)npcMaterials.add(material);});for(const skeleton of npcSkeletons)skeleton.dispose();for(const material of npcMaterials)material.dispose();this.root=new THREE.Group();this.scene.add(this.root);this.npcs=[];this.spots=[];this.portal=null;this.cameraFadeObjects=[];this.vehicleRoot=null;this.streetBus=null;this.platformTrains=[];this.cityMotion=[];this.gate=null;this.traffic=null;}
+ cameraFadeCube(parent,w,h,d,color,x,y,z,extra={}){const beam=cube(parent,w,h,d,color,x,y,z,extra);beam.material=beam.material.clone();beam.material.transparent=true;beam.userData.fadeNearCamera=true;this.cameraFadeObjects.push(beam);return beam;}
+ cameraFadeMesh(mesh){mesh.material=mesh.material.clone();mesh.material.transparent=true;mesh.userData.fadeNearCamera=true;this.cameraFadeObjects.push(mesh);return mesh;}
  floor(w,d,color=C.pavement){cube(this.root,w,.2,d,color,0,-.12,0);}
  spot(id,label,x,z,meta={}){const marked=meta.boarding||meta.alighting,ring=new THREE.Mesh(new THREE.RingGeometry(marked?1.05:.62,marked?1.28:.72,40),new THREE.MeshBasicMaterial({color:marked?0xffd334:0xa6e5b0,transparent:true,opacity:.95,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(x,marked&&this.mode==='platform'?.335:.025,z);this.root.add(ring);const spot={id,label,x,z,ring,...meta};this.spots.push(spot);if(marked){const height=this.mode==='platform'?1.65:.75,y=height/2+.04,text=meta.boarding?'탑승 위치':this.mode==='vehicle'?'하차 위치':'하차 후 전진';sign(this.root,text,2.8,.64,x,this.mode==='platform'?2.75:1.9,z-1.15,'#e6b820','#172f2b');const beacon=cylinder(this.root,.09,height,0xffd334,x,y,z-.72,12);beacon.material=mat(0xffd334,{emissive:0xffb900,emissiveIntensity:1.8,roughness:.35});spot.beacon=beacon;}return spot;}
  people(count,area={x:7,z:45,offset:0}){for(let i=0;i<count;i++){const npc=createNpc(this.heroModel,i),x=Math.sin(i*9.27)*area.x,z=(i/count-.5)*area.z+area.offset,spacing=area.z/count,roam=Math.min(7.8,spacing*.38*(area.roamMultiplier??1));const safeX=this.mode==='street'&&this.connectedEntrance&&this.npcBlocked(x,z)?STATION_ENTRANCE.opening.left-.55:x;npc.g.position.set(safeX,0,z);npc.baseX=safeX;npc.baseZ=z;npc.minZ=Math.max(area.offset-area.z/2,z-roam);npc.maxZ=Math.min(area.offset+area.z/2,z+roam);this.root.add(npc.g);this.npcs.push(npc);}}
- setStage(mode,data={}){this.clear();this.mode=mode;this.intro=!!data.intro;this.connectedEntrance=Boolean(mode==='street'&&data.connectedEntrance&&this.transit.entrance&&!this.busOnly);this.entranceActive=false;this.cameraTurn=0;this.arrivalCamera=Boolean(data.fromEntrance);this.scene.background.set(mode==='hall'||mode==='exit-hall'||mode==='platform'?0xd2d7c7:0xdbe5d7);this.scene.fog.color.copy(this.scene.background);this.hero.visible=true;this.hero.rotation.y=0;this.desiredYaw=0;this.heroAnimator.reset();if(mode==='street'){if(data.legacyStreet)this.street(data);else populateGongdeok(this);if(this.connectedEntrance)this.buildEntranceConnection();}if(mode==='hall'||mode==='exit-hall')this.hall(data);if(mode==='platform')this.platform(data);if(mode==='vehicle')this.vehicle(data);if(mode==='office'||mode==='exit-street')this.office(data);this.hero.position.set(data.spawnX??0,mode==='platform'?.3:0,data.spawnZ??(mode==='street'?22:mode==='hall'||mode==='exit-hall'?14:mode==='platform'?8:mode==='vehicle'?5:22));this.camera.position.copy(this.hero.position).add(new THREE.Vector3(0,data.fromEntrance?2.45:5.3,data.fromEntrance?3.45:9));this.camera.lookAt(this.hero.position.x,1,this.hero.position.z-3);}
+ setStage(mode,data={}){this.clear();this.mode=mode;this.intro=!!data.intro;this.connectedEntrance=Boolean(mode==='street'&&data.connectedEntrance&&this.transit.entrance&&!this.busOnly);this.entranceActive=false;this.cameraTurn=0;this.cameraFacing=0;this.arrivalCamera=Boolean(data.fromEntrance);this.scene.background.set(mode==='hall'||mode==='exit-hall'||mode==='platform'?0xd2d7c7:0xdbe5d7);this.scene.fog.color.copy(this.scene.background);this.hero.visible=true;this.hero.rotation.y=0;this.desiredYaw=0;this.heroAnimator.reset();if(mode==='street'){if(data.legacyStreet)this.street(data);else populateGongdeok(this);if(this.connectedEntrance)this.buildEntranceConnection();}if(mode==='hall'||mode==='exit-hall')this.hall(data);if(mode==='platform')this.platform(data);if(mode==='vehicle')this.vehicle(data);if(mode==='office'||mode==='exit-street')this.office(data);this.hero.position.set(data.spawnX??0,mode==='platform'?.3:0,data.spawnZ??(mode==='street'?22:mode==='hall'||mode==='exit-hall'?14:mode==='platform'?8:mode==='vehicle'?5:22));const closeCamera=mode==='platform'||mode==='hall'||mode==='exit-hall'||mode==='vehicle';const cameraHeight=data.fromEntrance?2.45:closeCamera?3.4:5.3;const cameraDepth=data.fromEntrance?3.45:mode==='vehicle'?3.4:closeCamera?4.85:9;this.camera.position.copy(this.hero.position).add(new THREE.Vector3(0,cameraHeight,cameraDepth));this.camera.lookAt(this.hero.position.x,1,this.hero.position.z-3);}
  street(data){this.floor(250,260,0xb8c2a5);cube(this.root,22,.16,150,C.pavement,0,-.01,-15);cube(this.root,17,.1,160,C.road,20,-.03,-15);for(let i=0;i<30;i++){cube(this.root,22,.015,.035,0xb8bca9,0,.08,38-i*4);cube(this.root,.35,.02,2.7,0xe9d6a2,5,.085,38-i*4);}for(let i=0;i<18;i++){cube(this.root,.12,.025,3.5,0xe5dba6,19,.04,35-i*8);cube(this.root,.12,.025,3.5,0xe5dba6,20,.04,35-i*8);}for(const side of [-1,1])for(let i=0;i<11;i++){const z=28-i*15,w=8+(i%3)*2,h=8+(i*7%5)*5,x=side<0?-19:39;const color=[0xc3c6b4,0xd8d2be,0xb8c8c0,0xd2c8b4,0xacbbb3][i%5];cube(this.root,w,h,12,color,x,h/2,z);cube(this.root,w+.3,.25,12.3,0x9baa9d,x,h,z);for(let yy=3;yy<h-1;yy+=3)for(let xx=-w/2+1;xx<w/2;xx+=2)cube(this.root,1.1,1.8,.08,C.glass,x+xx,yy,z+6.05,{metalness:.2,roughness:.4});if(side<0&&i<6){const names=['서울커피','오늘의 빵','편의점','아침식당','책방 공덕','꽃, 오늘'];sign(this.root,names[i],7.5,.85,x,2.7,z+6.16,i%2?'#4a695c':'#8b765b');cube(this.root,7.5,2.3,.1,0x798a7d,x,1.3,z+6.1);}}for(let i=0;i<8;i++){tree(this.root,9,23-i*14);cylinder(this.root,.065,5.5,C.ink,12,2.75,23-i*14);cube(this.root,1.6,.12,.35,C.ink,11.3,5.5,23-i*14);}bench(this.root,-8,-2);bench(this.root,8,-29);this.stationEntrance(data.station||'공덕',data.line||'5');this.streetBus=this.busModel(12,-42);this.busShelter(8,-42);this.spot('station','역으로 들어가기',-5,-24);this.spot('bus','버스 정류장에서 기다리기',7,-42);this.bounds={minX:-10,maxX:10,minZ:-48,maxZ:32};this.people(14,{x:7,z:76,offset:-5,roamMultiplier:3});const distant=cube(this.root,2,27,2,0xb4c3ba,-2,13.5,-110);cylinder(this.root,.35,10,0x8ea899,-2,32,-110);sign(this.root,'서울의 아침',4,1,-5,2.3,26,'#527260');}
  stationEntrance(name,line){cube(this.root,5.8,2.7,4.5,0xb8beb0,-5,1.25,-26);cube(this.root,4.9,2.3,.12,0x3e5648,-5,1.12,-23.7);for(const s of [-1,1])cube(this.root,.28,3,4.8,0xe2ddc8,-5+s*2.8,1.5,-25.6);cube(this.root,6.3,.25,5,0x9ca79b,-5,2.9,-25.8);sign(this.root,`${line}   ${name}역  ↙`,5.6,.75,-5,2.65,-23.3,'#31594e');for(let i=0;i<6;i++)cube(this.root,4.3,.1,1.3,0x8a9686,-5,.07-i*.05,-23.9-i*.15);}
  busShelter(x,z){cube(this.root,3.4,.15,5.8,C.ink,x,3,z);for(const s of [-1,1])cube(this.root,.1,3,.1,C.ink,x+s*1.5,1.5,z+2.5);cube(this.root,3,2,.08,0x9bad99,x,1.65,z-2.5);sign(this.root,'BUS   7016',2.8,.6,x,2.5,z+2.6,'#3b684c');bench(this.root,x,z-1.5);cylinder(this.root,.08,3.4,C.ink,x-2,1.7,z+1);sign(this.root,'7016  광화문 방면',2.2,.8,x-2,2.6,z+1,'#edf0d8','#3b5c43');}
@@ -66,13 +68,26 @@ export class World{
     [o.right,e.corridorRight+width,e.sideOpening,e.sideOpening+width],
     [e.corridorRight,e.corridorRight+width,e.end,e.sideOpening+width],
     [e.corridorLeft-width,e.corridorLeft,e.end,e.bend],
-    [e.corridorLeft-width,e.corridorRight+width,e.end-width,e.end],
   ];
   for(const [x0,x1,z0,z1] of walls){
     const touchesStreet=z1===o.front;
     slab(x0,x1,z0,z1,y,touchesStreet?0:e.ceiling+.22,stone);
     if(!touchesStreet) slab(x0,x1,z0,z1,y,y+.13,trim);
   }
+  // Keep the connector end visible as a portal instead of a solid wall.
+  slab(e.corridorLeft-width,e.exit.minX,e.end-width,e.end,y,e.ceiling+.22,stone);
+  slab(e.exit.maxX,e.corridorRight+width,e.end-width,e.end,y,e.ceiling+.22,stone);
+  slab(e.exit.minX,e.exit.maxX,e.end-width,e.end,y+2.2,e.ceiling+.22,stone);
+  const exitBackdrop=new THREE.Mesh(new THREE.PlaneGeometry(e.exit.maxX-e.exit.minX,2.2),
+    new THREE.MeshBasicMaterial({color:0x123b36}));
+  exitBackdrop.raycast=()=>{};
+  exitBackdrop.position.set(e.exit.x,y+1.1,e.end-.011);
+  root.add(exitBackdrop);
+  const exitGlow=new THREE.Mesh(new THREE.PlaneGeometry(e.exit.maxX-e.exit.minX-.12,2.08),
+    new THREE.MeshBasicMaterial({color:0x23a889,transparent:true,opacity:.22,depthWrite:false}));
+  exitGlow.raycast=()=>{};
+  exitGlow.position.set(e.exit.x,y+1.1,e.end-.02);
+  root.add(exitGlow);
   const roof=[
     [o.left,o.right,e.bend,o.back],
     [o.right,e.corridorRight,e.bend,e.sideOpening],
@@ -106,7 +121,9 @@ export class World{
     cube(root,.065,.065,.65,trim,x,y+.92,e.shaftEnd-.63,{metalness:.5});
     cube(root,.065,.16,.065,trim,x,y+.84,e.shaftEnd-.95,{metalness:.5});
   }
-  sign(root,'대합실 →',2.2,.47,-4.73,y+2.55,e.bend+.017,'#424746');
+  const hallSign=sign(root,'대합실 →',2.2,.47,-4.73,y+2.55,e.bend+.017,'#424746');
+  hallSign.name='대합실 방향 표지';
+  this.cameraFadeMesh(hallSign);
   const arrow=new THREE.Shape();
   for(const [i,[x,z]] of [[0,.46],[-.29,.1],[-.10,.1],[-.10,-.4],[.10,-.4],[.10,.1],[.29,.1]].entries())
     i?arrow.lineTo(x,z):arrow.moveTo(x,z);
@@ -123,7 +140,7 @@ export class World{
  hall(data){
   this.floor(24,52,0xc8c4b6);
   if(data.fromEntrance){
-    cube(this.root,14,.25,27,0xb9b3a9,0,3.43,7);
+    this.cameraFadeCube(this.root,14,.25,27,0xb9b3a9,0,3.43,7);
     cube(this.root,14,3.3,.25,0xa69e91,0,1.65,19.4);
   }
   const accent=data.line==='2'?0x347147:0x614d82;
@@ -180,11 +197,7 @@ export class World{
  }
  for(let z=-26;z<=27;z+=6.5){
   for(const [w,h,d,color,x,y,extra] of [[7.8,.12,.54,0x959991,0,3.43,{}],[5.2,.075,.22,0xe9efdf,0,3.35,{emissive:0xebefdf,emissiveIntensity:.64}]]){
-   const beam=cube(this.root,w,h,d,color,x,y,z,extra);
-   beam.material=beam.material.clone();
-   beam.material.transparent=true;
-   beam.userData.fadeNearCamera=true;
-   this.cameraFadeObjects.push(beam);
+   this.cameraFadeCube(this.root,w,h,d,color,x,y,z,extra);
   }
  }
  cube(this.root,10,.4,65,0xd4d2b9,0,.1,0);for(const s of [-1,1]){cube(this.root,.32,.02,62,0xe6cb66,s*4.6,.32,0);cube(this.root,1,.2,68,0x4e5e51,s*9,-.1,0);for(let i=0;i<11;i++)cube(this.root,2.3,.12,.15,0x35463b,s*9,-.02,-30+i*6);const train=new THREE.Group();this.root.add(train);train.position.x=s*9;this.platformTrains.push(train);cube(train,5,3.6,58,0xe2e4d7,0,1.6,-3);cube(train,5.05,.22,58,Number(data.line)===5?0x9274b1:0x679156,0,1.1,-3);for(let i=0;i<11;i++){cube(train,.05,1,2.3,0x5a7870,-s*2.53,2,-28+i*5);cube(train,.06,2.4,1.2,0x859d86,-s*2.54,1.4,-25+i*5);}
@@ -322,7 +335,7 @@ export class World{
   const hits=raycaster.intersectObjects(this.root.children,true).filter(item=>item.distance>.32&&item.object.visible);
   const fadeHits=new Set(hits.filter(item=>item.object.userData.fadeNearCamera).map(item=>item.object));
   for(const beam of this.cameraFadeObjects){
-   const {width,height,depth}=beam.geometry.parameters;
+   const {width,height,depth=0}=beam.geometry.parameters;
    const nearCamera=Math.abs(target.x-beam.position.x)<width/2+.7
     &&Math.abs(target.y-beam.position.y)<height/2+.65
     &&Math.abs(target.z-beam.position.z)<depth/2+1.15;
@@ -345,6 +358,15 @@ export class World{
   focus.set(hero.x,hero.y+1.45,hero.z);
   const offset=this.entranceCameraOffset??=new THREE.Vector3();
   offset.copy(target).sub(focus);
+  for(const mesh of this.cameraFadeObjects??[]){
+    const {width=0,height=0,depth=0}=mesh.geometry.parameters??{};
+    const nearCamera=Math.abs(target.x-mesh.position.x)<width/2+.7
+      &&Math.abs(target.y-mesh.position.y)<height/2+.65
+      &&Math.abs(target.z-mesh.position.z)<depth/2+1.15;
+    const opacity=nearCamera ? .06 : 1;
+    mesh.material.opacity=opacity;
+    mesh.material.depthWrite=opacity>.5;
+  }
   // Shorten the follow ray before it reaches the soffit or a corner.
   const count=Math.max(1,Math.ceil(offset.length()/.10));
   for(let i=1;i<=count;i++){
@@ -361,18 +383,37 @@ export class World{
  followCamera(dt,seated){
   const p=this.hero.position, underground=p.y<-.6;
   const target=this.followTarget??=new THREE.Vector3();
-  target.set(p.x,p.y-(seated?.45:0)+(underground?1.85:3.1),
-    p.z+(underground?1.8:this.mode==='vehicle'?3.4:4.85));
+  const e=STATION_ENTRANCE;
+  const turning=this.entranceActive&&underground&&p.z<=e.sideOpening&&p.z>e.end+.5;
+  const turnProgress=turning
+    ?THREE.MathUtils.clamp((p.x-e.corridorLeft)/(e.turn.x-e.corridorLeft),0,1)
+    :0;
+  const blend=1-Math.exp(-dt*8);
+  this.cameraTurn=THREE.MathUtils.lerp(this.cameraTurn??0,turnProgress,blend);
+  const turn=this.cameraTurn;
+  const entranceCamera=underground&&this.entranceActive;
+  const desiredFacing=this.desiredYaw??0;
+  this.cameraFacing??=desiredFacing;
+  const facingDelta=Math.atan2(Math.sin(desiredFacing-this.cameraFacing),Math.cos(desiredFacing-this.cameraFacing));
+  this.cameraFacing+=facingDelta*blend;
+  const facing=this.cameraFacing;
+  target.set(entranceCamera?p.x+Math.sin(facing)*2.55:p.x,
+    p.y-(seated?.45:0)+(underground?2.55:3.1),
+    entranceCamera?p.z+Math.cos(facing)*2.55
+      :p.z+(underground?2.8:this.mode==='vehicle'?3.4:4.85));
   this.constrainEntranceCamera(target);
   this.constrainStationCamera(target);
-  const blend=1-Math.exp(-dt*8);
+  const targetFov=innerWidth<600
+    ? underground&&this.entranceActive?turn>0.15?76:64:this.mode==='vehicle'?54:this.mode==='hall'||this.mode==='exit-hall'||this.mode==='platform'?56:50
+    :48;
+  const nextFov=THREE.MathUtils.lerp(this.camera.fov,targetFov,1-Math.exp(-dt*3.6));
+  if(Math.abs(nextFov-this.camera.fov)>.04){this.camera.fov=nextFov;this.camera.updateProjectionMatrix();}
   this.camera.position.lerp(target,blend);
   this.constrainEntranceCamera(this.camera.position);
   this.constrainStationCamera(this.camera.position);
-  const e=STATION_ENTRANCE;
-  const turning=this.entranceActive&&underground&&p.z<=e.sideOpening&&p.z>e.bend+.45&&p.x<e.turn.x-.3;
-  this.cameraTurn=THREE.MathUtils.lerp(this.cameraTurn??0,turning?1:0,blend);
-  this.camera.lookAt(p.x+1.15*this.cameraTurn,p.y-(seated?.45:0)+1.15,p.z-3.2+1.5*this.cameraTurn);
+  this.camera.lookAt(entranceCamera?p.x-Math.sin(facing)*.8:p.x,
+    p.y-(seated?.45:0)+1.25,
+    entranceCamera?p.z-Math.cos(facing)*.8:p.z-(underground?3.2:3.2));
  }
  update(dt,time,{seated=false,rideMoving=false,intro=false,ended=false}={}){
   if(intro||ended)this.heroAnimator.advance(dt);

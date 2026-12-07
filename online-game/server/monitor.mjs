@@ -121,6 +121,16 @@ export async function monitorView(db, config, at) {
     SELECT kind,status,occurred_at FROM commute_monitor_receipts ORDER BY occurred_at DESC LIMIT 20`);
   const { rows: [heartbeat] } = await db.query(`
     SELECT status,occurred_at FROM commute_monitor_receipts WHERE kind='heartbeat' ORDER BY occurred_at DESC LIMIT 1`);
+  const {rows:[sheet]} = await db.query(`
+    SELECT max(occurred_at) AS last_result_at,
+      max(occurred_at) FILTER (WHERE status='success') AS last_success_at,
+      (array_agg(status ORDER BY occurred_at DESC,event_key DESC))[1] AS latest_status
+    FROM commute_monitor_receipts WHERE kind='sheets'`);
+  const sheetStatus = !sheet.last_result_at ? 'waiting'
+    : sheet.latest_status === 'disabled' ? 'disabled' : sheet.latest_status === 'failed' ? 'failed'
+    : !sheet.last_success_at ? 'waiting'
+    : at - sheet.last_success_at.getTime() >= grace ? 'delayed' : 'success';
+  const report = {status:sheetStatus,lastResultAt:sheet.last_result_at,lastSuccessAt:sheet.last_success_at};
   const fresh = heartbeat?.status === 'success' && at - heartbeat.occurred_at.getTime() < grace;
   const automation = config.monitorMode === 'disabled' || heartbeat?.status === 'disabled' ? 'disabled'
     : !(config.monitorSecret?.length >= 32) || !(config.reportSecret?.length >= 32) || config.monitorSecret === config.reportSecret || !heartbeat || heartbeat.status === 'failed' ? 'setup' : fresh ? 'active' : 'delayed';
@@ -130,6 +140,6 @@ export async function monitorView(db, config, at) {
   const status = issues.some(issue => issue.kind === 'server' && !issue.resolved_at) ? 'issues'
     : newerProbe || !last?.result?.success || at - last.attempted_at.getTime() >= grace || automation === 'delayed'
     ? 'delayed' : issues.some(issue => !issue.resolved_at) ? 'issues' : 'normal';
-  return { automation, status, lastAttemptAt: newerProbe ? lastProbe.occurred_at : last?.attempted_at ?? null, lastSuccessAt: latest?.finished_at ?? null,
+  return { automation, status, report, lastAttemptAt: newerProbe ? lastProbe.occurred_at : last?.attempted_at ?? null, lastSuccessAt: latest?.finished_at ?? null,
     nextAt: automation === 'active' ? new Date(Math.floor(at / interval) * interval + interval) : null, issues, runs, receipts };
 }

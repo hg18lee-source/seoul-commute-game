@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { openRunner, smokeMessage, smokeRow, validateReport } from './runner.mjs';
+import { openRunner, smokeMessage, smokeRow, validateReport, localizeReportRows } from './runner.mjs';
 
 const report = {
   date:'2026-12-06',updatedAt:'2026-12-06T15:10:00Z',zone:'Asia/Seoul',basis:'official-current-rules-records',
@@ -159,6 +159,15 @@ test('a successful live job does not suppress the next day final report', async 
  at=Date.parse('2026-12-06T15:10:00Z');
  assert.equal((await runner.run('report')).complete,true);
  assert.equal(queries,2);
- assert.equal(written[0][11],'in-progress');
- assert.equal(written[2][11],'final');
+ assert.equal(written[0][11],'집계 중');
+ assert.equal(written[2][11],'마감');
+});
+
+test('Korean report display preserves machine keys, Seoul time, seconds and empty best values',()=>{
+ const raw=validateReport({...report,status:'in-progress'},report.date);
+ const rows=localizeReportRows(raw);
+ assert.equal(rows[0][0],raw[0][0]);assert.equal(rows[0][2],'2026-12-07 00:10:00');
+ assert.equal(rows[0][4],'지하철 5호선 · 공덕 → 충정로');assert.equal(rows[0][6],12.3);
+ assert.equal(rows[1][6],'');assert.equal(rows[0][11],'집계 중');
+ assert.equal(localizeReportRows(validateReport(report,report.date))[0][11],'마감');
 });

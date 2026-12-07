@@ -66,6 +66,14 @@ export function startMonitor({api,element,$,stamp,setAccount}) {
       $('monitor-attempt').textContent = stamp(data.lastAttemptAt);
       $('monitor-success').textContent = stamp(data.lastSuccessAt);
       $('monitor-next').textContent = stamp(data.nextAt);
+      const report = data.report;
+      $('report-status').textContent = ({disabled:'전송 중지',waiting:'전송 이력 없음',success:'정상 전송',failed:'전송 실패',delayed:'갱신 지연'})[report?.status] ?? '확인 필요';
+      $('report-result').textContent = stamp(report?.lastResultAt);
+      $('report-success').textContent = stamp(report?.lastSuccessAt);
+      $('report-message').textContent = report?.status === 'failed' ? '최근 전송에 실패했습니다. 마지막 성공 시각과 n8n 실행 이력을 확인하세요.'
+        : report?.status === 'delayed' ? '5분 이상 전송 성공이 없습니다. PC·WSL·n8n과 인터넷 연결을 확인하세요.'
+        : report?.status === 'disabled' ? '보고서 전송이 중지된 상태입니다.'
+        : report?.status === 'waiting' ? '아직 보고서 전송 결과가 도착하지 않았습니다.' : '전송 상태는 연결 프로그램이 보낸 결과로 확인합니다.';
       for (const [id,resolved] of [['monitor-open',false],['monitor-resolved',true]]) {
         const cards = data.issues.filter(issue => Boolean(issue.resolved_at) === resolved).map(card);
         $(id).replaceChildren(...(cards.length ? cards : [element('p','표시할 문제가 없습니다.')]));
@@ -82,6 +90,10 @@ export function startMonitor({api,element,$,stamp,setAccount}) {
       $('monitor-automation').textContent = '—';
       $('monitor-next').textContent = '—';
       $('monitor-status').textContent = '점검 지연';
+      $('report-status').textContent = '조회 실패';
+      $('report-result').textContent = '—';
+      $('report-success').textContent = '—';
+      $('report-message').textContent = '보고서 전송 상태를 조회하지 못했습니다.';
       feedback.textContent = '점검 상태를 조회하지 못했습니다.';
     }
   }

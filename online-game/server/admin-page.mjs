@@ -102,6 +102,13 @@ ${feedback('evidence')}<div class="table-wrap" tabindex="0" aria-label="공식 �
 <div><dt>마지막 성공</dt><dd id="monitor-success">—</dd></div>
 <div><dt>다음 예정</dt><dd id="monitor-next">—</dd></div>
 </dl></section>
+<section aria-labelledby="report-title"><h2 id="report-title">운영 보고서 자동 작성</h2>
+<p>게임의 공식 완주 기록을 모아 오늘 보고서를 2분마다 갱신하고, 다음 날 00:10에 전날 보고서를 마감합니다. PC·WSL·n8n과 연결 프로그램이 실행 중이어야 합니다.</p>
+<dl class="admin-metrics"><div><dt>보고서 전송 상태</dt><dd id="report-status">—</dd></div>
+<div><dt>최근 전송 결과 시각</dt><dd id="report-result">—</dd></div>
+<div><dt>마지막 전송 성공</dt><dd id="report-success">—</dd></div></dl>
+<p id="report-message" role="status"></p>
+<a href="https://docs.google.com/spreadsheets/d/1nH4ZRhHzFIlb_cM5LgZZ9rmpHfmC7OKWkMpCDRRvaWs/edit#gid=0" target="_blank" rel="noopener noreferrer">운영 보고서 열기 ↗</a></section>
 <section><h2>확인할 문제</h2><div id="monitor-open"></div></section>
 <section><h2>해결 이력</h2><div id="monitor-resolved"></div></section>
 <section><h2>최근 실행 이력</h2><ul id="monitor-history"></ul></section>

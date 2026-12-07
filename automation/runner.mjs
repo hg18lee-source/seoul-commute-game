@@ -31,6 +31,19 @@ export function validateReport(data, date) {
   ]);
 }
 
+export function localizeReportRows(rows) {
+  const stamp = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+  const courses = {'gongdeok-chungjeongno-office-walk':'지하철 5호선 · 공덕 → 충정로','gongdeok-chungjeongno-260-office-walk':'버스 260번 · 공덕 → 충정로'};
+  return rows.map(row => {
+    const value=[...row];
+    value[2]=stamp.format(new Date(row[2]));
+    value[4]=courses[row[4]];
+    value[6]=row[6] === '' ? '' : row[6] / 10;
+    value[11]=row[11] === 'in-progress' ? '집계 중' : '마감';
+    return value;
+  });
+}
+
 export function openRunner(config, {fetcher = fetch, now = Date.now} = {}) {
   const db = new DatabaseSync(config.state);
   db.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=3000;
@@ -208,7 +221,7 @@ export function openRunner(config, {fetcher = fetch, now = Date.now} = {}) {
   async function report(date) {
     const response = await game('monitor-report?date=' + date,config.reportToken);
     save('gameReachableAt',now());
-    return writeRows(validateReport(response,date));
+    return writeRows(localizeReportRows(validateReport(response,date)));
   }
 
   async function writeRows(rows) {

@@ -31,13 +31,16 @@ export async function exerciseMonitor(page, files) {
       automation:'setup',status:ran ? 'issues' : 'delayed',lastAttemptAt:ran ? now : null,
       lastSuccessAt:ran ? now : null,nextAt:null,issues:ran ? [{id:'1',kind:'errors',first_at:now,last_at:now,
         detections:2,evidence:{windowMinutes:15,count:2},acknowledged_at:acknowledged ? now : null,resolved_at:null}] : [],
-      runs:[],receipts:[],
+      report:{status:'success',lastResultAt:now,lastSuccessAt:now},runs:[],receipts:[],
     }});
     return route.fulfill({status:503,json:{error:'fixture'}});
   });
   await page.goto('https://monitor.fixture.test/administrator',{timeout:10000});
   await page.getByRole('button',{name:'자동 점검',exact:true}).click({timeout:5000});
   await page.getByText('설정 필요',{exact:true}).waitFor({timeout:5000});
+  await page.getByText('정상 전송',{exact:true}).waitFor({timeout:5000});
+  assert.equal(await page.locator('#report-success').textContent(),'2026-12-07 14:34:00');
+  assert.match(await page.getByRole('link',{name:'운영 보고서 열기'}).getAttribute('href'),/^https:\/\/docs\.google\.com\/spreadsheets\/d\//);
   await page.getByRole('button',{name:'지금 점검'}).click({timeout:5000});
   await page.getByRole('heading',{name:'새 서버 오류'}).waitFor({timeout:5000});
   await page.getByRole('button',{name:'확인 표시'}).click({timeout:5000});

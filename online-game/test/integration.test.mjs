@@ -529,6 +529,23 @@ test('operational monitoring enforces separate credentials and never changes off
   assert.equal(view.status,'delayed');
   assert.equal(view.runs[0].finished_at,null);
 
+  assert.equal((await operator('admin-monitor')).body.report.status,'waiting');
+  const sheetReceipt=(key,status)=>anon('monitor-receipt',{kind:'sheets',key,at:now,status},headers(reportSecret));
+  await sheetReceipt('report-disabled','disabled');
+  assert.equal((await operator('admin-monitor')).body.report.status,'disabled');
+  now+=1000;
+  assert.equal((await sheetReceipt('report-success','success')).status,200);
+  let delivery=(await operator('admin-monitor')).body.report;
+  assert.equal(delivery.status,'success');assert.equal(Date.parse(delivery.lastSuccessAt),now);
+  const successfulAt=now;now+=1000;
+  await sheetReceipt('report-failed','failed');
+  delivery=(await operator('admin-monitor')).body.report;
+  assert.equal(delivery.status,'failed');assert.equal(Date.parse(delivery.lastSuccessAt),successfulAt);
+  now+=1000;await sheetReceipt('report-recovered','success');
+  assert.equal((await operator('admin-monitor')).body.report.status,'success');
+  now+=300001;
+  assert.equal((await operator('admin-monitor')).body.report.status,'delayed');
+
   const outage={kind:'outage',key:'fixture:1',at:now,firstAt:now-120000,detections:1,status:'success'};
   const send=body=>anon('monitor-receipt',body,headers(monitorSecret));
   assert.equal((await anon('monitor-receipt',outage,headers(reportSecret))).status,400);

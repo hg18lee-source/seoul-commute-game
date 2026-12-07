@@ -168,3 +168,5 @@ body.playing .top-right a { display: none; }
 .monitor-card h3 { margin-top: 0; }
 .monitor-card button { margin: .2rem .4rem .2rem 0; }
 #monitor dd { overflow-wrap: anywhere; }
+
+#monitor a[target="_blank"] { display: inline-flex; align-items: center; min-height: 44px; padding: .3rem .65rem; border: 1px solid var(--line); border-radius: .5rem; }

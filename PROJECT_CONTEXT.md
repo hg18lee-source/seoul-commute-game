@@ -1,3 +1,5 @@
+> 2026-12-07 최신 기준: `handoff/resume`, 기능 커밋 `4cfef42`. 본편·튜토리얼·관리자·n8n 보고서 변경이 통합되어 Production에 반영됐다. 최신 상태는 [HANDOFF.md](HANDOFF.md), 즉시 이어갈 작업은 [NEXT_TASK.md](NEXT_TASK.md)를 우선한다. 아래 11월 기준 설명은 역사적 기록이다.
+
 # 프로젝트 맥락
 
 온라인 본편은 `online-game/`에 있다. Node.js API가 계정과 공식 플레이를 검증하고 PostgreSQL에 저장한다. 빌드는 Three.js 게임, 튜토리얼, 관리자 화면의 정적 자산을 `online-game/public-online/`에 생성한다. 관리자 UI의 로컬 작업 기준은 `codex/release-daily-completions`의 `3125232`다. 당시 이 저장소의 작업 트리는 깨끗했고 다른 체크아웃의 미커밋 변경도 보존했다. 현재 Production 소스 대조는 [검증 기록](report.md)을 참고한다.

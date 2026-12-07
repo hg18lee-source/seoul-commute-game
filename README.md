@@ -1,3 +1,5 @@
+> 최신 온라인 본편 재개: [HANDOFF.md](HANDOFF.md), 다음 작업: [NEXT_TASK.md](NEXT_TASK.md). 새 WSL에서 `bash scripts/resume-home.sh setup`을 실행하세요. 아래 과거 시안 설명과 구분하세요.
+
 # 대중교통 출근 게임
 
 

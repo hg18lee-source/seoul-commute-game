@@ -1,5 +1,28 @@
 # 서울 출근 게임 인수인계
 
+## 2026-12-07 최신 재개 안내 (과거 기록보다 우선)
+
+현재 본편 브랜치는 `handoff/resume`이다. 최신 기능 기준 커밋은 `4cfef42f928bb921cc1a511543d3cde4b8034597`이며 이 인수인계 문서의 후속 커밋도 함께 받는다. 과거 문서의 11월 기준 SHA로 돌아가지 않는다.
+
+- 먼저 [NEXT_TASK.md](NEXT_TASK.md)를 읽고 남은 버스 실패 안내·카메라 수정 작업을 이어간다.
+- 본편: `online-game/`, 튜토리얼: `tutorial/`, 보고서/n8n: `automation/`.
+- 새 WSL에서는 `bash scripts/resume-home.sh setup`으로 의존성과 빌드를 준비한다.
+- 로컬 플레이: `bash scripts/resume-home.sh play` (임시 격리 DB, 기본 8034).
+- 코드 작업에는 운영 인증키가 필요하지 않다. 운영 키를 새로 만들거나 비밀번호를 재설정하지 않는다.
+- 공개 게임: https://seoul-commute-online.vercel.app/
+- 관리자: https://seoul-commute-online.vercel.app/administrator
+- 보고서: https://docs.google.com/spreadsheets/d/1nH4ZRhHzFIlb_cM5LgZZ9rmpHfmC7OKWkMpCDRRvaWs/edit#gid=0
+- Production 확인: `dpl_8PY5Etpu1ezjCySGmRqrFtaVcgcX`, https://seoul-commute-online-b9nn9q77j-htsq.vercel.app
+- 최근 검증: 한글 보고서, 전송 상태 카드, 2분 예약 Sheets 갱신, 390/1440px 관리자 화면, 독립 검토 통과.
+- 오늘 중간 보고서는 2분, 전날 마감은 서울 00:10 일정이다. 실제 다음 날 00:10 관측은 아직 하지 않았다.
+- n8n과 연결 프로그램은 현재 컴퓨터 WSL에서 동작한다. 집에서 코드 작업을 시작해도 자동화가 자동 이전되는 것은 아니다. 두 컴퓨터에서 동시에 같은 시트 예약을 켜지 않는다.
+- Discord는 미연결·비활성이다. 상시 서버 이전과 중단 날짜 전체 보충은 미구현이다.
+
+### 인증 정보와 실행 데이터 (Git 제외)
+
+`~/.local/share/commute-n8n/`에는 n8n DB/암호화 설정, runner.env, Google JSON키, runner-google.sqlite가 있다. `~/.local/share/seoul-commute-online/administrator.password`는 운영 관리자 비밀번호 보관 파일이다. 이 파일들은 GitHub에 올리지 않는다. 자동화를 집으로 이전할 때만 별도 암호화 전송하고, 원본 예약을 중지한 후 새 위치를 켠다. 코드 작업만 이어갈 때는 이전이 필요 없다.
+
+
 본편 재개 브랜치는 `handoff/resume`이다. 본편 코드 기준은 관리자 대시보드 커밋 `0511ea82dbb969357766a28828c528517e04f219`이며, 이 문서는 그 위의 인수인계 커밋에 들어 있다. 정확한 인수인계 SHA는 체크아웃 후 `git rev-parse HEAD`로 확인한다.
 
 ## 보존 브랜치

@@ -1,0 +1,33 @@
+name: Commute checks
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: online-game/package-lock.json
+      - run: sudo apt-get update && sudo apt-get install -y postgresql libpq-dev fonts-noto-cjk
+      - run: npm --prefix online-game ci --engine-strict
+      - run: npm exec -- playwright install --with-deps chromium
+        working-directory: online-game
+      - run: node --test tutorial/tests/*.test.mjs
+      - run: bash tutorial/run-local.sh --test
+      - run: bash tutorial/run-local.sh --browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: commute-browser-results
+          path: online-game/browser-results/
+          if-no-files-found: ignore

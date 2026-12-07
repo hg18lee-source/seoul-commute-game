@@ -72,13 +72,20 @@ export async function advance(db, ctx, body, action, now) {
   if (!ended) return allow({seq:body.seq},200,'progress_saved');
 
   await db.query('SELECT id FROM commute_users WHERE id=$1 FOR NO KEY UPDATE',[ctx.user.id]);
-  const tenths=Math.round((now-Number(p.start_ms)-pausedMs)/100)+Math.round((state.point.penalty??0)*10);
+  const activeTenths=Math.round((now-Number(p.start_ms)-pausedMs)/100);
+  const penaltyTenths=Math.round((state.point.penalty??0)*10);
+  const tenths=activeTenths+penaltyTenths;
+  const currentRules=officialRules[p.course];
+  const {rows:[{previous_best:previousBest,best:currentBest}]}=await db.query(
+    'SELECT min(tenths) FILTER (WHERE rules=$3) AS previous_best, '+
+    'min(tenths) FILTER (WHERE rules=$4) AS best FROM commute_records '+
+    'WHERE user_id=$1 AND course=$2 AND rules IN ($3,$4)',
+    [ctx.user.id,p.course,p.rules,currentRules]);
   await db.query('INSERT INTO commute_records(play_id,user_id,course,rules,tenths,finished_at) VALUES($1,$2,$3,$4,$5,$6)',
     [p.id,ctx.user.id,p.course,p.rules,tenths,date(now)]);
-  const {rows:[{best}]}=await db.query(
-    'SELECT min(tenths) AS best FROM commute_records WHERE user_id=$1 AND course=$2 AND rules=$3',
-    [ctx.user.id,p.course,officialRules[p.course]]);
-  return {...allow({tenths,best,course:p.course},201,'record_saved'), savedRecord:{playId:p.id,finishedAt:date(now)}};
+  const best=p.rules===currentRules?Math.min(currentBest??tenths,tenths):currentBest;
+  return {...allow({tenths,best,previousBest,activeTenths,penaltyTenths,course:p.course},201,'record_saved'),
+    savedRecord:{playId:p.id,finishedAt:date(now)}};
 }
 
 export async function records(db, ctx, url) {

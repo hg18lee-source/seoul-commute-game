@@ -4,8 +4,8 @@ set -Eeuo pipefail
 umask 077
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../online-game"
 case "$#:${1:-}" in
-  0:|1:--test|2:--admin) ;;
-  *) printf '사용법: bash tutorial/run-local.sh [--test | --admin 닉네임]\n' >&2; exit 2 ;;
+  0:|1:--test|1:--browser|2:--admin) ;;
+  *) printf '사용법: bash tutorial/run-local.sh [--test | --browser | --admin 닉네임]\n' >&2; exit 2 ;;
 esac
 command -v node >/dev/null
 command -v npm >/dev/null
@@ -16,6 +16,12 @@ done
 node -e 'if(process.versions.node.split(".")[0]!=="22") process.exitCode=1' ||
   { printf 'Node.js 22.x가 필요합니다.\n' >&2; exit 1; }
 if [[ ! -d node_modules ]]; then npm ci --engine-strict --no-audit --no-fund; fi
+if [[ "${1:-}" == --browser ]]; then
+  if [[ ! -x node_modules/.bin/playwright ]]; then npm ci --engine-strict --no-audit --no-fund; fi
+  env -i PATH="$PATH" HOME="$HOME" npm exec -- playwright install chromium
+  env -i PATH="$PATH" HOME="$HOME" npm run build
+  env -i PATH="$PATH" HOME="$HOME" node --test test/browser/results.test.mjs
+fi
 run="$(mktemp -d /tmp/commute-local.XXXXXXXX)"
 pg_started=no
 cleanup() {
@@ -41,6 +47,9 @@ pepper="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).t
 if [[ "${1:-}" == --test ]]; then
   # Run directly to avoid loading an existing .env.local file.
   env -i PATH="$PATH" HOME="$HOME" TEST_DATABASE_URL="$db" node --test test/*.test.mjs
+elif [[ "${1:-}" == --browser ]]; then
+  env -i PATH="$PATH" HOME="$HOME" DATABASE_URL="$db" PASSWORD_PEPPER="$pepper" node scripts/migrate.mjs
+  env -i PATH="$PATH" HOME="$HOME" DATABASE_URL="$db" PASSWORD_PEPPER="$pepper" node --test test/browser/integration.test.mjs
 else
   env -i PATH="$PATH" HOME="$HOME" npm run build
   env -i PATH="$PATH" HOME="$HOME" DATABASE_URL="$db" PASSWORD_PEPPER="$pepper" node scripts/migrate.mjs

@@ -150,6 +150,7 @@ export function accountInterface({openDialog,closeDialog,button,menu,start,timeT
             identity.classList.add('record-course-cell');
             identity.append(element('strong',courseLabel));
             if (row.previousVersion) identity.append(element('small','이전 버전 기록'));
+            identity.append(element('small','구간별 시간 미집계'));
           }
           const time=element('td',timeText(row.tenths/10));
           time.className='record-number';

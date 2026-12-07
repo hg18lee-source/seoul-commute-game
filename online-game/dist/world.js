@@ -187,7 +187,28 @@ export class World{
    this.cameraFadeObjects.push(beam);
   }
  }
- cube(this.root,10,.4,65,0xd4d2b9,0,.1,0);for(const s of [-1,1]){cube(this.root,.32,.02,62,0xe6cb66,s*4.6,.32,0);cube(this.root,1,.2,68,0x4e5e51,s*9,-.1,0);for(let i=0;i<11;i++)cube(this.root,2.3,.12,.15,0x35463b,s*9,-.02,-30+i*6);const train=new THREE.Group();this.root.add(train);train.position.x=s*9;this.platformTrains.push(train);cube(train,5,3.6,58,0xe2e4d7,0,1.6,-3);cube(train,5.05,.22,58,Number(data.line)===5?0x9274b1:0x679156,0,1.1,-3);for(let i=0;i<11;i++){cube(train,.05,1,2.3,0x5a7870,-s*2.53,2,-28+i*5);cube(train,.06,2.4,1.2,0x859d86,-s*2.54,1.4,-25+i*5);}const neighbor=data.neighbors?.[s===-1?0:1]||'다음 역';sign(this.root,`${s===-1?'←':'→'}  ${neighbor} 방면`,6,.8,s*5.4,3.7,-3,Number(data.line)===5?'#80679b':'#497a50');if(data.rightExit)continue;if(s===COURSE.direction)this.spot('train-board','노란 표시에서 탑승',CHECKPOINTS.trainBoard.platform.x,CHECKPOINTS.trainBoard.platform.z,{direction:s,boarding:true});else this.spot(s===-1?'train-left':'train-right',`${neighbor} 방면 탑승`,s*4,0,{direction:s});}for(let i=0;i<5;i++){const z=-24+i*13;cube(this.root,.6,6,.6,0xc9cbb7,0,3,z);sign(this.root,`${data.station}   ${data.line}`,2,.55,0,2.3,z+.35,'#e7e8d5','#45634a');}bench(this.root,1,17);sign(this.root,`${data.station}역`,5,1,0,4,13,'#4c7152');if(data.rightExit)this.rightExitGuide();else{this.spot('exit','역 출구',0,CHECKPOINTS.stationExit.platform.z,data.station===COURSE.destination?{alighting:true}:{});if(data.station===COURSE.destination)this.spot('platform-alight','하차 위치',0,CHECKPOINTS.trainAlight.platform.z,{alighting:true});}this.bounds={minX:-4.45,maxX:4.45,minZ:-25,maxZ:25};this.people(7,{x:3.6,z:35,offset:-3,roamMultiplier:3});}
+ cube(this.root,10,.4,65,0xd4d2b9,0,.1,0);for(const s of [-1,1]){cube(this.root,.32,.02,62,0xe6cb66,s*4.6,.32,0);cube(this.root,1,.2,68,0x4e5e51,s*9,-.1,0);for(let i=0;i<11;i++)cube(this.root,2.3,.12,.15,0x35463b,s*9,-.02,-30+i*6);const train=new THREE.Group();this.root.add(train);train.position.x=s*9;this.platformTrains.push(train);cube(train,5,3.6,58,0xe2e4d7,0,1.6,-3);cube(train,5.05,.22,58,Number(data.line)===5?0x9274b1:0x679156,0,1.1,-3);for(let i=0;i<11;i++){cube(train,.05,1,2.3,0x5a7870,-s*2.53,2,-28+i*5);cube(train,.06,2.4,1.2,0x859d86,-s*2.54,1.4,-25+i*5);}
+ if(s===-1){
+  // Mark the leading (-Z) cab without moving the platform-facing doors.
+  cube(train,3.8,1.05,.06,0x354f51,0,2.35,-32);
+  for(const x of [-1.6,1.6])cube(train,.4,.22,.07,0xffedbc,x,.65,-32);
+ }
+ const neighbor=data.neighbors?.[s===-1?0:1]||'다음 역';sign(this.root,`${s===-1?'←':'→'}  ${neighbor} 방면`,6,.8,s*5.4,3.7,-3,Number(data.line)===5?'#80679b':'#497a50');if(data.rightExit)continue;if(s===COURSE.direction)this.spot('train-board','노란 표시에서 탑승',CHECKPOINTS.trainBoard.platform.x,CHECKPOINTS.trainBoard.platform.z,{direction:s,boarding:true});else this.spot(s===-1?'train-left':'train-right',`${neighbor} 방면 탑승`,s*4,0,{direction:s});}for(let i=0;i<5;i++){const z=-24+i*13;cube(this.root,.6,6,.6,0xc9cbb7,0,3,z);sign(this.root,`${data.station}   ${data.line}`,2,.55,0,2.3,z+.35,'#e7e8d5','#45634a');}bench(this.root,1,17);sign(this.root,`${data.station}역`,5,1,0,4,13,'#4c7152');if(data.rightExit)this.rightExitGuide();else{this.spot('exit','역 출구',0,CHECKPOINTS.stationExit.platform.z,data.station===COURSE.destination?{alighting:true}:{});if(data.station===COURSE.destination)this.spot('platform-alight','하차 위치',0,CHECKPOINTS.trainAlight.platform.z,{alighting:true});}this.bounds={minX:-4.45,maxX:4.45,minZ:-25,maxZ:25};this.people(7,{x:3.6,z:35,offset:-3,roamMultiplier:3});}
+ updatePlatformTrains(door,closedSeconds){
+  for(const train of this.platformTrains){
+   if(door.open){
+    train.position.z=0;
+   }else if(train.position.x<0){
+    // Change cycles with the entire train beyond the station camera's fog.
+    const half=closedSeconds/2;
+    const approaching=door.remaining<=half;
+    const progress=approaching?door.remaining/half:(closedSeconds-door.remaining)/half;
+    train.position.z=(approaching?1:-1)*240*progress**2;
+   }else{
+    train.position.z=-Math.min(85,door.remaining*8);
+   }
+  }
+ }
  rightExitGuide() {
   const arrows=new THREE.Shape();
   arrows.moveTo(0,.54);

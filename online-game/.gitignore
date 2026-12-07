@@ -4,3 +4,5 @@ public-online/
 .vercel/
 .env*
 !.env.example
+
+browser-results/

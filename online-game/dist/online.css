@@ -153,3 +153,13 @@ body.playing .top-right a { display: none; }
   .admin th { white-space: nowrap; }
   .admin-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
+
+#dialog .result:has(.result-breakdown) .time-label { margin-top: .25rem; }
+#dialog .result:has(.result-breakdown) .time-main { font-size: clamp(2rem, 11vw, 3.5rem); }
+#dialog .result .result-comparison { font-weight: 700; color: var(--ink); }
+.result-breakdown { margin: 1rem 0 0; padding: .5rem .75rem; border-radius: .6rem; background: #e8eee3; text-align: left; font-size: .85rem; }
+.result-breakdown > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; padding: .3rem 0; }
+.result-breakdown > div + div { border-top: 1px solid var(--line); }
+.result-breakdown dd { margin: 0; font-variant-numeric: tabular-nums; }
+#dialog .result-actions { margin-top: .75rem; flex-wrap: wrap; }
+#dialog .result-actions .btn { flex: 1 1 8rem; }

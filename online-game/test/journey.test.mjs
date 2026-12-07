@@ -287,6 +287,31 @@ test('right-side guide uses the safe floor, retains pillars, and is removed on s
   assert.equal(world.root.getObjectByName('출구로 이동'),undefined);
 });
 
+test('left platform train approaches, dwells and departs toward negative Z without changing right train timing', () => {
+  const left=new Group(), right=new Group();
+  left.position.x=-9;
+  right.position.x=9;
+  const world=Object.assign(Object.create(World.prototype),{platformTrains:[left,right]});
+  const closed=COURSE.trainCycleSeconds-COURSE.trainDoorSeconds;
+  function position(open,remaining){
+    world.updatePlatformTrains({open,remaining},closed);
+    assert.equal(right.position.z,open?0:-Math.min(85,remaining*8));
+    return left.position.z;
+  }
+  const approach=[20,10,1,.01].map(remaining=>position(false,remaining));
+  assert.ok(approach.every((z,i)=>z>0&&(i===0||z<approach[i-1])));
+  assert.ok(approach.at(-1)<.001);
+  for(const remaining of [COURSE.trainDoorSeconds,3,.01])assert.equal(position(true,remaining),0);
+  const departure=[0,.01,1,10,20].map(elapsed=>position(false,closed-elapsed));
+  assert.equal(Math.abs(departure[0]),0);
+  assert.ok(departure.slice(1).every((z,i)=>z<departure[i]));
+  assert.ok(Math.abs(departure[1])<.001);
+  // Both ends of the rollover leave the 58m car beyond the station fog.
+  assert.ok(position(false,closed/2+.01)<-220);
+  assert.ok(position(false,closed/2)>220);
+  assert.deepEqual([left.position.x,right.position.x],[-9,9]);
+});
+
 test('play compatibility and server-selected official ranking rules', async () => {
   const ctx={user:{id:'local-player'}};
   const db={query:async()=>({rows:[]})};

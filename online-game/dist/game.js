@@ -1,3 +1,4 @@
+import { finishResult, timeText } from './finish-result.js';
 import { entranceLanding, loadTransit } from './transit-scene.js';
 import { loadCommuter, movementSpeed } from './hero/motion.js';
 import { World } from './world.js';
@@ -12,10 +13,6 @@ const pad = n => String(n).padStart(2, '0');
 const clock = seconds => {
   const mins = 480 + Math.floor(seconds / 10);
   return pad(Math.floor(mins / 60) % 24) + ':' + pad(mins % 60);
-};
-const timeText = seconds => {
-  const tenths = Math.round(seconds * 10);
-  return pad(Math.floor(tenths / 600)) + ':' + pad(Math.floor(tenths / 10) % 60) + '.' + tenths % 10;
 };
 const near = (x,z,r=1.4) => Math.hypot(world.hero.position.x-x, world.hero.position.z-z)<r;
 
@@ -113,7 +110,7 @@ async function start(course) {
   } catch {}
   const route=COURSES[course];
   run={time:0,route:course,course,rules:issued.rules,stage:'street',stageAt:0,line:route.line,station:route.origin,
-    ride:null,hitAt:-2,penaltySeconds:0,grip:false,seated:false,motion:false,busIndex:route.startBusIndex??1,done:false};
+    ride:null,hitAt:-2,penaltySeconds:0,collisions:0,timing:{walk:0,wait:0,ride:0},grip:false,seated:false,motion:false,busIndex:route.startBusIndex??1,done:false};
   phone=paused=false;
   closeDialog();
   keys.clear();
@@ -333,7 +330,7 @@ async function finish(success,failureMessage='출근 경로를 완료하지 못�
   phone=false;
   keys.clear();
   $('hud').hidden=$('mobile-controls').hidden=true;
-  const active=connection, course=run.course;
+  const active=connection, {course,timing,collisions}=run;
   let result;
   if (success) {
     openDialog('<h2>도착</h2><p role="status">서버에서 기록을 검증하는 중…</p>');
@@ -345,8 +342,7 @@ async function finish(success,failureMessage='출근 경로를 완료하지 못�
   } else active.cancel();
   connection=undefined;
   openDialog(success
-    ? '<section class="result"><h2>도착</h2><div class="time-label">이번 기록</div><div class="time-main">'+timeText(result.tenths/10)+'</div>'+
-      (result.best===null?'':'<div class="time-label">최고 기록</div><div class="time-best">'+timeText(result.best/10)+'</div>')+'</section><div id="dialog-actions" class="button-row"></div>'
+    ? finishResult(result,timing,collisions)
     : '<h2>출근 실패</h2><p>'+failureMessage+'</p><div id="dialog-actions" class="button-row"></div>');
   $('dialog-actions').append(button('재도전',()=>start(course)),button('메인 화면',menu));
 }
@@ -399,7 +395,7 @@ function refresh() {
       const course=COURSES[run.course];
       guide=rightStationExit()?'출구로 이동 · 오른쪽 바닥 화살표를 따라가세요':run.station===course.destination?'현재 '+course.destination+'역 · 하차 표시를 따라 출구로 이동하세요':`현재 ${run.station}역 · 오른쪽 승강장에서 ${course.destination} 방향 열차를 타세요`;
       const door=doorTiming(course.trainDoorSeconds);
-      for (const train of world.platformTrains) train.position.z=door.open?0:-Math.min(85,door.remaining*8);
+      world.updatePlatformTrains(door,course.trainCycleSeconds-course.trainDoorSeconds);
       if (spot?.direction) hint=spot.boarding?(door.open?'→ 노란 원 안에서 앞으로 걸어가 탑승하세요':'노란 원이 탑승 지점 · 열차까지 '+Math.ceil(door.remaining)+'초'):(door.open?(spot.direction===1?'→':'←')+' · '+spot.label+' · 문 열린 상태 '+Math.ceil(door.remaining)+'초':'열차까지 '+Math.ceil(door.remaining)+'초');
       if (spot?.alighting) hint=spot.id==='exit'&&run.station===COURSE.destination?'↑ · 표시를 따라 개찰구로 이동':'↑ · 계속 전진';
     }
@@ -412,8 +408,23 @@ function refresh() {
   $('interaction').hidden=!hint;
   $('mode-label').textContent=COURSES[run.course].label;
 }
-function step(dt) {
+function measurePlay(dt) {
+  const course=COURSES[run.course];
+  let phase=run.ride?'ride':'walk';
+  const moving=!phone&&(
+    keys.has('ArrowLeft')!==keys.has('ArrowRight')||keys.has('ArrowUp')!==keys.has('ArrowDown'));
+  if (!run.ride&&!phone&&!moving) {
+    const stop=CHECKPOINTS.busStop.street;
+    if (course.transport==='bus'&&run.stage==='street'&&near(stop.x,stop.z,stop.radius)
+        &&!doorTiming(course.busDoorSeconds).open) phase='wait';
+    if (course.transport==='train'&&run.stage==='platform'&&near(CHECKPOINTS.trainBoard.platform.x,CHECKPOINTS.trainBoard.platform.z,CHECKPOINTS.trainBoard.platform.radius)
+        &&!rightStationExit()&&!doorTiming(course.trainDoorSeconds).open) phase='wait';
+  }
+  run.timing[phase]+=dt;
   run.time+=dt;
+}
+function step(dt) {
+  measurePlay(dt);
   rideStep();
   if(run.done)return;
   world.gateTick(run.time);
@@ -429,6 +440,7 @@ function step(dt) {
       run.hitAt=run.time;
       const delay=isRunning?10:5;
       run.penaltySeconds+=delay;
+      run.collisions++;
       notice(`보행자와 충돌 · 기록 시간 +${delay}초`);
     }
   });
@@ -477,7 +489,7 @@ function render(now) {
   priorFrame=now;
   if (run&&!paused&&!run.done) {
     // Limit movement jumps while keeping the actual active clock in sync.
-    if (dt>.25) { run.time+=dt-.25; }
+    if (dt>.25) measurePlay(dt-.25);
     const count=Math.max(1,Math.ceil(Math.min(dt,.25)/.05));
     for (let i=0;i<count&&!run.done;i++) step(Math.min(dt,.25)/count);
   }

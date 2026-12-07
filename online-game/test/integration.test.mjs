@@ -201,17 +201,23 @@ test('validated fixed completion journey, tied ranks, retry, and durable own his
   }
   const first=await journey(alpha,setClock,beginning(),routes.rail,{pause:true});
   assert.equal(first.result.body.best,first.result.body.tenths);
+  assert.equal(first.result.body.previousBest,null);
+  assert.equal(first.result.body.activeTenths+first.result.body.penaltyTenths,first.result.body.tenths);
   const duplicate=await alpha('play-finish',{id:first.id,seq:first.seq,wall:first.wall,events:[]});
   assert.deepEqual([duplicate.status,duplicate.body.error],[409,'play_closed']);
   await journey(beta,setClock,beginning(),routes.rail);
   const second=await journey(alpha,setClock,beginning(),routes.rail,{secondRecord:true});
   assert.equal(second.result.body.best,first.result.body.tenths);
+  assert.equal(second.result.body.previousBest,first.result.body.tenths);
+  assert.ok(second.result.body.tenths>second.result.body.previousBest);
   const rail=(await alpha('ranking?course='+routes.rail)).body.rows;
   assert.deepEqual(rail.map(row=>row.rank),[1,1]);
   assert.equal(rail.filter(row=>row.mine).length,1);
   assert.equal(rail[0].tenths,first.result.body.tenths);
   const bus=await journey(alpha,setClock,beginning(),BUS_COURSE.id);
   assert.equal(bus.result.body.best,bus.result.body.tenths);
+  assert.equal(bus.result.body.previousBest,null);
+  assert.equal(bus.result.body.activeTenths+bus.result.body.penaltyTenths,bus.result.body.tenths);
   const busRanking=(await alpha('ranking?course='+BUS_COURSE.id)).body.rows;
   assert.deepEqual(busRanking,[{nickname:'첫출근',tenths:bus.result.body.tenths,rank:1,mine:true}]);
   const anotherBrowser=browser();

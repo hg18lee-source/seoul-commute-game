@@ -125,7 +125,7 @@ export function app(pool,config,{fetcher=fetch,clock=Date.now,scheduleCompletion
       if (config.monitorMode === 'disabled') return block(503,'automation_disabled');
       if (permission === 'report') {
         const date = url.searchParams.has('date') ? evidenceDate(url,ctx.at) : seoulDate(ctx.at - 86_400_000);
-        if (date >= seoulDate(ctx.at) || date <= seoulDate(ctx.at - (config.days ?? 30) * 86_400_000)) return block(400,'report_date');
+        if (date > seoulDate(ctx.at) || date <= seoulDate(ctx.at - (config.days ?? 30) * 86_400_000)) return block(400,'report_date');
         return allow(await dailyReport(db,date,ctx.at));
       }
       const body = await jsonBody(request);

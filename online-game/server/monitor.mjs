@@ -18,7 +18,7 @@ export async function dailyReport(db, date, at) {
   const start = Date.parse(date + 'T00:00:00+09:00');
   const summary = await completionOverview(db, date);
   return {
-    date, updatedAt: new Date(at), zone: summary.zone, basis: 'official-current-rules-records',
+    date, status: date === seoulDate(at) ? 'in-progress' : 'final', updatedAt: new Date(at), zone: summary.zone, basis: 'official-current-rules-records',
     count: summary.count,
     byCourse: summary.byCourse.map(({ course, rules, count, fastest }) => ({
       course, rules, count, fastestTenths: fastest?.tenths ?? null,

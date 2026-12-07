@@ -510,6 +510,13 @@ test('operational monitoring enforces separate credentials and never changes off
   const report=await anon('monitor-report?date=2001-02-03',undefined,headers(reportSecret));
   assert.equal(report.status,200);
   assert.equal(report.body.zone,'Asia/Seoul');
+  assert.equal(report.body.status,'final');
+  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
+  const live=await anon('monitor-report?date='+today,undefined,headers(reportSecret));
+  assert.equal(live.status,200);
+  assert.equal(live.body.status,'in-progress');
+  const future=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(now+86400000);
+  assert.equal((await anon('monitor-report?date='+future,undefined,headers(reportSecret))).status,400);
   assert.equal(report.body.count,28);
   assert.ok(report.body.byCourse.every(row=>row.fastestTenths>0 && !Object.hasOwn(row,'playId')));
   assert.deepEqual(await snapshot(),before);

@@ -27,7 +27,7 @@ export function validateReport(data, date) {
   if (data.byCourse.reduce((sum,row) => sum + row.count,0) !== data.count) throw new Error('report_total');
   return data.byCourse.map(row => [
     [date,row.course,row.rules].join('|'), date, data.updatedAt, data.count, row.course, row.count,
-    row.fastestTenths ?? '', data.errors, data.basis, row.rules, data.zone,
+    row.fastestTenths ?? '', data.errors, data.basis, row.rules, data.zone, data.status ?? 'final',
   ]);
 }
 
@@ -224,10 +224,10 @@ export function openRunner(config, {fetcher = fetch, now = Date.now} = {}) {
       const matches = values.flatMap((entry,index) => entry[0] === row[0] ? [index + 1] : []);
       if (matches.length > 1) throw new Error('sheets_duplicate');
       if (!matches.length) pending.push(row);
-      else await json(range('A' + matches[0] + ':K' + matches[0]) + '?valueInputOption=RAW',
+      else await json(range('A' + matches[0] + ':L' + matches[0]) + '?valueInputOption=RAW',
         {method:'PUT',headers,body:JSON.stringify({values:[row]})});
     }
-    if (pending.length) await json(range('A:K') + ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS',
+    if (pending.length) await json(range('A:L') + ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS',
       {method:'POST',headers,body:JSON.stringify({values:pending})});
   }
 
@@ -293,9 +293,9 @@ export function openRunner(config, {fetcher = fetch, now = Date.now} = {}) {
         else {
           const date = requestedDate ?? dateFormat.format(at - 86_400_000);
           const parsed = Date.parse(date + 'T00:00:00+09:00');
-          if (!Number.isFinite(parsed) || dateFormat.format(parsed) !== date || date >= dateFormat.format(at))
+          if (!Number.isFinite(parsed) || dateFormat.format(parsed) !== date || date > dateFormat.format(at))
             throw new Error('report_date');
-          job = 'sheets:' + date;
+          job = 'sheets:' + (date === dateFormat.format(at) ? 'live:' : 'final:') + date;
           if (!get(job)) add(job,'sheets',{date},at);
           else if (requestedDate && get(job).done !== 0) {
             job += ':' + at;
@@ -353,7 +353,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     res.setHeader('content-type','application/json');
     if (req.headers.authorization !== 'Bearer ' + localToken) {res.writeHead(403).end('{}'); return;}
     const url = new URL(req.url,'http://127.0.0.1');
-    const kind = {'/check':'check','/report':'report'}[url.pathname];
+    const kind = {'/check':'check','/report':'report','/report-today':'report'}[url.pathname];
     const smoke = {'/test/sheets':'sheets','/test/discord':'discord'}[url.pathname];
     if (req.method !== 'POST' || !(writes === 'smoke' && smoke || writes === 'approved' && kind)) {res.writeHead(404).end('{}'); return;}
     try {
@@ -362,7 +362,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         res.writeHead(200).end('{"complete":true}');
         return;
       }
-      const result = await runner.run(kind,url.searchParams.get('date') ?? undefined);
+      const result = await runner.run(kind,url.pathname === '/report-today' ? dateFormat.format(Date.now()) : url.searchParams.get('date') ?? undefined);
       res.writeHead(result.complete ? 200 : 503).end(JSON.stringify(result));
     } catch {
       res.writeHead(503).end('{"error":"runner_failed"}');

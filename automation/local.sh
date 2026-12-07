@@ -34,7 +34,7 @@ case "${1:-}" in
   runner)
     test -f "$data/runner.env"
     test "$(stat -c %a -- "$data/runner.env")" = 600
-    export COMMUTE_AUTOMATION_STATE="$data/runner.sqlite"
+    export COMMUTE_AUTOMATION_STATE="${COMMUTE_AUTOMATION_STATE:-$data/runner.sqlite}"
     exec flock -n "$data/runner.lock" node --env-file="$data/runner.env" "$here/runner.mjs"
     ;;
   test-sheets|test-discord)

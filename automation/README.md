@@ -101,3 +101,7 @@ curl --fail --silent --show-error https://seoul-commute-online.vercel.app/admin-
 ~~~
 
 마지막으로 운영 관리자 계정으로 자동 점검 탭을 확인한다. 앱 롤백이 필요하면 저장한 Production ID로 **vercel rollback dpl_기록한ID --scope htsq**를 실행하고 별칭을 다시 확인한다. 004의 테이블과 인덱스는 앱 롤백 후에도 보존한다.
+
+## 오늘 중간 보고서
+
+`report-today.workflow.json`은 2분마다 `/report-today`를 실행한다. 오늘의 공식 완주를 같은 날짜·코스·규칙 키에 갱신하며 L열 `status`는 `in-progress`이다. 기존 00:10 전날 보고서는 `final`로 같은 행을 마감한다. 미래 날짜는 거부한다. 기존 A:K 열은 유지한다. 초기 헤더 마지막에 `status`를 추가한다. 게임 플레이의 개인 정보나 비밀번호는 전송하지 않는다. WSL이 종료되면 예약 갱신이 중단된다.

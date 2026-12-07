@@ -1,0 +1,87 @@
+{
+  "name": "Seoul Commute · today live Google Sheets",
+  "nodes": [
+    {
+      "id": "41276ffb-717d-4b31-ac82-aa106d67f8bc",
+      "name": "서울 일정",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "85b1f6ee-3582-47d2-a88e-4718b5852485",
+      "name": "자동화 러너",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        300,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:5680/report-today",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 90000
+        }
+      }
+    },
+    {
+      "id": "a1ae8cde-bbe8-4532-920d-0a082132da6c",
+      "name": "수동 재실행",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "서울 일정": {
+      "main": [
+        [
+          {
+            "node": "자동화 러너",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "수동 재실행": {
+      "main": [
+        [
+          {
+            "node": "자동화 러너",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "timezone": "Asia/Seoul",
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  }
+}

@@ -129,3 +129,36 @@ test('runner serializes report writes and preserves incidents, retries, and rece
   assert.equal(messages.length,5);
   assert.equal(messages.at(-1).content,smokeMessage);
 });
+
+test('today report rows carry an explicit provisional status and share the final upsert key', () => {
+ const live=validateReport({...report,status:'in-progress'},report.date);
+ const final=validateReport({...report,status:'final'},report.date);
+ assert.equal(live[0][11],'in-progress');
+ assert.equal(final[0][11],'final');
+ assert.equal(live[0][0],final[0][0]);
+});
+
+test('a successful live job does not suppress the next day final report', async t => {
+ const dir=mkdtempSync(join(tmpdir(),'commute-live-final-'));
+ t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ const key=join(dir,'key.json');
+ const {privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+ writeFileSync(key,JSON.stringify({client_email:'fixture@example.test',private_key:privateKey.export({type:'pkcs8',format:'pem'})}));
+ let at=Date.parse('2026-12-06T03:00:00Z'), queries=0;
+ const written=[];
+ const runner=openRunner({state:join(dir,'state.sqlite'),game:'https://game.example.test',monitorToken:'m',reportToken:'r',googleKey:key,sheetId:'mock',sheetName:'Daily'}, {now:()=>at,fetcher:async(input,options={})=>{
+  const url=new URL(input);
+  if(url.pathname.endsWith('/monitor-report')) {queries++;return Response.json({...report,status:queries===1?'in-progress':'final'});}
+  if(url.host==='game.example.test') return Response.json({});
+  if(url.host==='oauth2.googleapis.com') return Response.json({access_token:'mock'});
+  if(options.method==='POST'||options.method==='PUT'){written.push(...JSON.parse(options.body).values);return Response.json({});}
+  return Response.json({values:[['key']]});
+ }});
+ t.after(()=>runner.close());
+ assert.equal((await runner.run('report','2026-12-06')).complete,true);
+ at=Date.parse('2026-12-06T15:10:00Z');
+ assert.equal((await runner.run('report')).complete,true);
+ assert.equal(queries,2);
+ assert.equal(written[0][11],'in-progress');
+ assert.equal(written[2][11],'final');
+});

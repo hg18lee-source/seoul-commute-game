@@ -24,7 +24,7 @@ test -e "$HOME/.local/share/commute-n8n/runner.env" ||
 
 1. 지정된 Google 계정으로 [Google Cloud Console](https://console.cloud.google.com/)에 로그인한다. 지정한 프로젝트에 Sheets API를 켜고 지정한 서비스 계정을 구성한다. 승인된 스프레드시트만 그 계정에 편집자로 공유한다. 지정한 탭에 위 헤더를 준비한다.
 2. 지정된 Discord 계정으로 [Discord Developer Portal](https://discord.com/developers/applications)에 로그인한다. 지정한 서버·채널에만 봇을 연결하고 보기 및 메시지 전송 권한을 부여한다. Discord 봇 토큰과 채널 ID는 러너 설정 파일에 저장한다.
-3. WSL의 두 터미널에서 각각 **bash automation/local.sh n8n**, **bash automation/local.sh runner**를 실행한다. 두 프로세스는 각각 루프백 포트 5678, 5679를 사용한다. n8n의 기존 로그인이나 새 설치의 관리자 등록은 [로컬 n8n 관리 화면](http://localhost:5678/)에서 진행한다.
+3. WSL의 두 터미널에서 각각 **bash automation/local.sh n8n**, **bash automation/local.sh runner**를 실행한다. 두 프로세스는 각각 루프백 포트 5678, 5680를 사용한다. n8n의 기존 로그인이나 새 설치의 관리자 등록은 [로컬 n8n 관리 화면](http://localhost:5678/)에서 진행한다.
 4. [일일 보고 워크플로](report.workflow.json)와 [Discord 점검 워크플로](check.workflow.json)를 각각 가져온다. HTTP Request 노드에 **Header Auth** 자격 증명을 연결한다. 이름에는 **Authorization**, 값에는 **Bearer** 공백 뒤에 전용 **COMMUTE_RUNNER_TOKEN** 값을 넣는다. 워크플로의 호출을 받은 루프백 러너가 원본 조회, 필드 검증, 외부 전송과 결과 기록을 수행한다. 가져온 워크플로는 비활성 상태다.
 
 PC·WSL이 종료되면 n8n 일정과 알림이 중단된다. Vercel 게임 제공은 WSL과 별개다.

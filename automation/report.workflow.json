@@ -32,7 +32,7 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "={{ 'http://127.0.0.1:5679/report' + ($execution.mode === 'test' ? '?date=' + $now.setZone('Asia/Seoul').minus({ days: 1 }).toFormat('yyyy-MM-dd') : '') }}",
+        "url": "={{ 'http://127.0.0.1:5680/report' + ($execution.mode === 'test' ? '?date=' + $now.setZone('Asia/Seoul').minus({ days: 1 }).toFormat('yyyy-MM-dd') : '') }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {

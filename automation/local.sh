@@ -43,7 +43,7 @@ case "${1:-}" in
       if (process.env.COMMUTE_EXTERNAL_WRITES !== "smoke") process.exit(2);
       const route = process.argv[1] === "test-sheets" ? "sheets" : "discord";
       try {
-        const response = await fetch("http://127.0.0.1:5679/test/" + route, {
+        const response = await fetch("http://127.0.0.1:5680/test/" + route, {
           method:"POST", headers:{Authorization:"Bearer " + process.env.COMMUTE_RUNNER_TOKEN},
           signal:AbortSignal.timeout(45000),
         });

@@ -12,16 +12,16 @@ AGENTS.md, HANDOFF.md의 최신 재개 안내를 먼저 읽는다. 현재 브랜
 
 통로 안에서 카메라가 마지막 이동 방향 뒤쪽에서 부드럽게 회전해 따라가도록 했다. 기존 지하 통로 충돌·바닥·천장 제한은 유지한다. 방향 초기화도 장면 초기화에 추가했다. 자동화 카메라 테스트와 빌드는 통과했다. 실제 390×844 브라우저에서는 계단과 하부 통로에 진입했지만, 벽/표지판이 화면을 크게 가리는 장면이 남았다. 대합실·승강장까지 통과 및 데스크톱 화면은 확인하지 못했다. 저장된 `after-camera-*` 이미지는 최신 방향 추적 변경 전 결과이므로 최종 검증 증거가 아니다.
 
-### Git / Preview — 구현 커밋 푸시 및 Preview READY
+### Git / Preview / Production — 배포 완료, 카메라 시야 검증은 미완료
 
-`handoff/resume`에 `b1d9f6dcdd24562a1925e70772cdf7c39e661846`을 푸시했다. Vercel Preview `dpl_EtEPBuHZNLcx2S4GkmLGqKmywKCZ`는 READY이고 metadata의 `sourceCommit`이 일치한다. 깨끗한 해당 커밋 아카이브를 배포했으며 게임 JS 자산 SHA-256도 로컬 빌드와 일치한다. Preview는 Vercel 인증 보호가 설정되어 일반 브라우저 상호작용 검증은 하지 않았다.
+`handoff/resume` 최신 커밋 `31ff7778c86e3f30a047f57aeeade338dc128d99`까지 푸시했다. Preview `dpl_2P5Ni2xfJf7awJZ72LhoNBzctWoP`와 Production `dpl_Hw8Wsmo331cAWNPJaNPJLch4Gfbd`를 같은 SHA로 배포했다. Production alias `https://seoul-commute-online.vercel.app/`은 HTTP 200이며 metadata의 `sourceCommit`/branch ref와 게임 JS 자산 SHA-256이 일치한다. Vercel Preview는 인증 보호라 일반 브라우저 상호작용 검증을 하지 않았다.
 
 ## 남은 작업 — 아래 순서대로 이어갈 것
 
 1. 카메라가 가리는 원인을 조정한 뒤 로컬 서버 `127.0.0.1:8038`에서 테스트 계정으로 지하철 경로를 재현한다. 계단→하부 통로→대합실→승강장을 따라 390px 및 데스크톱 화면을 모두 확인하고 새 증거 화면을 `evidence/reviews/2026-12-08-resume/`에 저장한다. 실제 화면에서 벽/표지판이 진행 방향을 가리면 통과로 보지 않는다.
 2. 벨 사용·미사용 버스 경로를 격리 DB 및 브라우저에서 검증하고, 필요하면 코드 변경과 이 문서를 갱신해 관련 커밋을 푸시한다. 기준 구현 커밋은 `b1d9f6dcdd24562a1925e70772cdf7c39e661846`이다.
-3. Preview의 로그인 보호된 화면 및 브라우저 플레이 검증을 완료한다. 모바일 카메라와 벨 사용·미사용 동작이 모두 통과하면 그 코드 커밋을 Production 배포하고 공개 주소의 배포 SHA/자산을 비교한다. 카메라 시야 문제는 아직 해결되지 않아 Production 배포를 보류한다. 운영 DB·기존 계정·기록·환경 변수는 수정하지 않는다.
-4. HANDOFF.md와 NEXT_TASK.md를 최종 검증/배포 결과로 갱신하고 커밋·푸시한다. Preview나 실제 화면 확인이 실패하면 Production 배포 완료로 보고하지 말고 구체적인 실패 및 재개 절차를 기록한다.
+3. Production에는 사용자의 요청에 따라 오늘 커밋이 이미 반영되어 있다. 모바일 카메라 가림을 수정하고 모바일/데스크톱 브라우저 및 벨 사용·미사용을 검증한다. 검증 중 운영 DB·기존 계정·기록·환경 변수는 수정하지 않는다.
+4. 추가 변경을 커밋·푸시하고 Preview에서 확인한 뒤, 필요하면 같은 커밋을 Production에 배포한다. 결과 및 미검증 항목은 HANDOFF.md와 NEXT_TASK.md에 갱신한다.
 
 ## 과거 구현 요청 기록 (이미 반영됨)
 

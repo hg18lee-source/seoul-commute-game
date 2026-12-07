@@ -9,7 +9,7 @@
 - 마지막 `npm run build`에서 여정/NPC 테스트 15/15 통과, 빌드 성공, `git diff --check` 통과. 더 앞선 이번 재개 과정의 격리 DB 전체 테스트는 30/30 통과했다. 코드 diff 독립 검토는 버스와 방향 기반 카메라에서 논리 차단 사항이 없다고 확인했으며, 모바일 시각 확인은 미완료로 남겼다.
 - 관련 구현 커밋 `b1d9f6dcdd24562a1925e70772cdf7c39e661846`은 `handoff/resume`에 생성·푸시했고, 확인 시 원격 SHA도 일치했다. 이 상태와 Preview 정보를 기록한 문서 전용 후속 커밋 `56b1cd9cf3cd2fe419ba238e9c03ec58d1136f45`도 푸시했다.
 - Vercel Preview `dpl_EtEPBuHZNLcx2S4GkmLGqKmywKCZ`가 READY: https://seoul-commute-online-14xmzxkm1-htsq.vercel.app. deployment metadata의 `sourceCommit`은 위 커밋과 일치한다. 깨끗한 커밋 아카이브를 배포했고 `game-assets/12c899f84a5040ad/game.js` SHA-256 `6B0A3648939DC901485CBA9507E7D344DF88F0AB42088AFAAE397143AC15C117`이 빌드 산출물과 일치한다. Preview 접근은 Vercel 인증 보호 상태여서 일반 공개 브라우저의 상호작용 검증은 하지 않았다.
-- Production은 아직 배포하지 않았다. 실제 모바일 화면에서 하부 통로 벽/표지판이 크게 가리는 구간을 확인했으며, 전체 동선 및 데스크톱 확인도 남아 있다. 이 문제를 고치고 Preview/실제 화면 검증이 통과하기 전에는 Production 배포 완료로 보고하지 않는다. 다음 작업은 [NEXT_TASK.md](NEXT_TASK.md)의 미완료 단계부터 잇는다.
+- 사용자의 명시 요청에 따라 같은 `31ff7778c86e3f30a047f57aeeade338dc128d99` 커밋을 Production에 배포했다. 배포 `dpl_Hw8Wsmo331cAWNPJaNPJLch4Gfbd`는 READY이며 alias는 https://seoul-commute-online.vercel.app. 공개 주소 HTTP 200, `sourceCommit`, `handoff/resume` ref, 그리고 `game-assets/12c899f84a5040ad/game.js` SHA-256 `6B0A3648939DC901485CBA9507E7D344DF88F0AB42088AFAAE397143AC15C117` 일치를 확인했다. 다만 실제 모바일 하부 통로의 벽/표지판 가림은 남아 있고 전체 동선 및 데스크톱 확인은 미완료다. 다음 작업은 공개 상태를 유지한 채 이 시야 문제와 실제 브라우저 검증을 이어간다.
 
 ## 2026-12-07 최신 재개 안내 (과거 기록보다 우선)
 

@@ -254,7 +254,6 @@ function rideStep() {
     }
     r.open=false;
     r.warned=false;
-    r.bell=r.type==='bus'&&r.index===COURSES[run.course].destinationIndex;
     r.nextAt=run.time+(r.type==='bus'?COURSES[run.course].busTravelSeconds:COURSES[run.course].trainTravelSeconds);
   } else {
     const stops=stopsFor(r);
@@ -268,7 +267,7 @@ function rideStep() {
   }
   capture('vehicle',before);
 }
-function canExit(r) { return r.open && (r.type==='train'||r.bell||r.index===BUS_STOPS.length-1); }
+function canExit(r) { return r.open && (r.type==='train'||r.bell); }
 function alight() {
   const before=snapshot(),r=run.ride;
   run.ride=null;

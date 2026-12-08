@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { BUS_COURSE, BUS_STOPS, COURSE, COURSES, TRAIN_LINES, RIGHT_EXIT_PATH, RIGHT_EXIT_RULES, RIGHT_STATION_EXIT, STATION_ENTRANCE, insideEntranceFloor } from '../dist/journey.js';
+import { BUS_COURSE, BUS_STOPS, CHECKPOINTS, COURSE, COURSES, TRAIN_LINES, RIGHT_EXIT_PATH, RIGHT_EXIT_RULES, RIGHT_STATION_EXIT, STATION_ENTRANCE, insideEntranceFloor } from '../dist/journey.js';
 import { World } from '../dist/world.js';
 import { buildGongdeok } from '../dist/gongdeok-street.js';
 import { entranceHeight } from '../dist/transit-scene.js';
@@ -134,11 +134,14 @@ test('the 260 course validates from Gongdeok through Mapo Police and Ahyeon Elem
   for(let index=BUS_COURSE.startBusIndex+1;index<=BUS_COURSE.destinationIndex;index++) {
     moveTo(current.point.t+BUS_COURSE.busTravelSeconds,0,4);
     vehicle({index,open:true});
-    if(index===BUS_COURSE.destinationIndex) {
+    if(index===BUS_COURSE.destinationIndex-1) {
       moveTo(current.point.t+2,1.1,-5);
       const before={...current.point};
       emit('bell',{...before,ride:{...before.ride,bell:true}},before);
-      moveTo(current.point.t+2,0,-10.9);
+    }
+    if(index===BUS_COURSE.destinationIndex) {
+      assert.equal(current.point.ride.bell,true,'the bell stays set through departure and arrival');
+      moveTo(current.point.t+4,0,-10.9);
       change({stage:'office',x:0,z:14,busIndex:BUS_COURSE.destinationIndex,ride:null});
       break;
     }
@@ -176,6 +179,14 @@ test('the 260 course accepts arrival without a bell, rejects wrong alighting and
   ]},arrivalWall);
   assert.ok(arrival.state,`destination arrival without a bell was rejected: ${arrival.reason}`);
   assert.equal(arrival.state.point.ride.bell,false);
+  const door=makeRide(BUS_COURSE.destinationIndex);
+  door.state.point.ride.bell=false;
+  const atDoor=door.state.point;
+  const office=CHECKPOINTS.busOfficeStart.office;
+  const noBellExit=validateBatch(door,{wall:12000,events:[{kind:'stage',wall:12000,before:atDoor,
+    after:{...atDoor,stage:'office',x:office.x,z:office.z,busIndex:BUS_COURSE.destinationIndex,ride:null}}]},12000);
+  assert.equal(noBellExit.reason,'stage_transition');
+
   // The full-route test above checks the bell press and office transition at the real bell coordinates.
   const missed=validateBatch({...destination,state:arrival.state,seen_ms:arrivalWall},{wall:arrivalWall,events:[{kind:'vehicle',wall:arrivalWall,
     before:arrival.state.point,after:{...arrival.state.point,ride:{...arrival.state.point.ride,open:false}}}]},arrivalWall);
@@ -310,37 +321,57 @@ test('the active entrance camera fades a nearby connector direction sign', () =>
   world.cameraFadeMesh(sign);
   world.root.add(sign);
   world.root.updateMatrixWorld(true);
-  const target=new Vector3(0,-1.4,-34.5);
-  world.constrainEntranceCamera(target);
-  assert.equal(sign.material.opacity,.06,'the sign fades on the active street entrance camera path');
+  world.camera={position:new Vector3(0,-1.4,-34.5)};
+  world.fadeEntranceSigns();
+  assert.equal(sign.material.opacity,0,'the sign fades when the rendered camera is close');
+  world.camera.position.z=-32;
+  world.fadeEntranceSigns();
+  assert.equal(sign.material.opacity,1,'the route sign remains visible from farther away');
 });
 
-test('the entrance camera turns gradually within the side passage without collapsing against its wall', t => {
+test('the entrance camera frames both turns and stays clear at the edge of the landing', t => {
   const previousWidth=globalThis.innerWidth;
   t.after(()=>{globalThis.innerWidth=previousWidth;});
   globalThis.innerWidth=390;
-  const hero={position:new Vector3(-.7,-4.048,-33.75)};
+  const hero={position:new Vector3()};
   const lookAt=new Vector3();
-  const camera={position:new Vector3(-3.7,-1.648,-30.95),fov:48,
+  const camera={position:new Vector3(),fov:48,
     updateProjectionMatrix(){},lookAt(x,y,z){lookAt.set(x,y,z);}};
   const world=Object.assign(Object.create(World.prototype),{
-    mode:'street',hero,camera,entranceActive:true,cameraTurn:0,cameraFacing:0,
-    desiredYaw:-Math.PI/2,arrivalCamera:false,
+    mode:'street',hero,camera,entranceActive:true,arrivalCamera:false,
+    heroModel:{visible:true},
   });
-  world.followCamera(1,false);
-  assert.ok(world.cameraTurn>0&&world.cameraTurn<1,'camera orientation blends with the player as they enter the right passage');
-  assert.ok(camera.position.distanceTo(hero.position)>1.8,'camera keeps a useful distance while turning in the narrow passage');
-  assert.ok(insideEntranceFloor(camera.position.x,camera.position.z),'camera stays over a valid section of the entrance floor');
-  assert.ok(camera.position.x<hero.position.x,'camera stays behind the player while they move right through the landing');
-  assert.ok(camera.fov>68,'wide mobile turn framing keeps the character visible in the narrow connector');
-  assert.ok(lookAt.distanceTo(hero.position)<2,'camera keeps the character in frame instead of aiming at the far wall');
-  assert.ok(lookAt.x>hero.position.x,'camera looks toward the turn instead of back down the stair');
+  const place=(x,z,yaw)=>{
+    hero.position.set(x,STATION_ENTRANCE.landing.y,z);
+    world.desiredYaw=yaw;
+    world.followCamera(0,false,true);
+    assert.ok(insideEntranceFloor(camera.position.x,camera.position.z));
+    assert.ok(camera.position.y<STATION_ENTRANCE.ceiling-.17);
+    assert.ok(Math.hypot(camera.position.x-x,camera.position.z-z)>1);
+    assert.ok(world.heroModel.visible);
+  };
 
-  world.desiredYaw=0;
-  world.followCamera(1,false);
-  assert.ok(camera.position.z>hero.position.z,'camera rotates behind the player as they turn into the forward connector');
-  assert.ok(camera.position.x>STATION_ENTRANCE.corridorLeft+.3,'camera stays inside the connector after the turn');
-  assert.ok(lookAt.z<hero.position.z,'camera looks down the connector after the turn');
+  place(-4,-33.65,0);
+  assert.ok(camera.position.x<hero.position.x&&lookAt.x>hero.position.x);
+  assert.ok(camera.fov>76);
+  place(.55,-33.75,-Math.PI/2);
+  assert.ok(camera.position.z>hero.position.z&&lookAt.z<hero.position.z);
+  place(.55,-37.5,Math.PI);
+  assert.ok(camera.position.z>hero.position.z&&lookAt.z<hero.position.z);
+  place(-6.65,-33.65,0);
+  assert.ok(lookAt.x>hero.position.x,'the route remains in view when backtracking at the landing wall');
+
+  place(-2.65,-32.4,0);
+  const before=camera.position.clone();
+  hero.position.x+=.09;
+  world.followCamera(1/60,false);
+  assert.ok(camera.position.distanceTo(before)<.2,'one step along the inside corner does not snap the camera');
+
+  place(-3.35,-32.35,0);
+  before.copy(camera.position);
+  hero.position.z+=.09;
+  world.followCamera(1/60,false);
+  assert.ok(camera.position.distanceTo(before)<.2,'reversing toward the stairs does not snap the camera');
 });
 
 test('right-side guide uses the safe floor, retains pillars, and is removed on scene cleanup', t => {

@@ -123,7 +123,7 @@ function transition(a,b,stageAt,course,version) {
       const r=a.ride, bus=r.type==='bus';
       const trainExit=CHECKPOINTS.trainAlight.vehicle;
       const busExit=CHECKPOINTS.busOfficeStart.office;
-      if (!r.open||!near(a,0,bus?-10.9:trainExit.z,bus?2.35:trainExit.radius)||(bus&&!r.bell&&r.index!==course.destinationIndex)) return false;
+      if (!r.open||!near(a,0,bus?-10.9:trainExit.z,bus?2.35:trainExit.radius)||(bus&&!r.bell)) return false;
       if (target(a,course)&&r.type==='bus') return b.stage==='office'&&a.line===b.line&&a.station===b.station
         &&b.busIndex===r.index&&spawn(b,busExit.x,busExit.z);
       if (bus) return false;

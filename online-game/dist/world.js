@@ -25,7 +25,7 @@ export class World{
  floor(w,d,color=C.pavement){cube(this.root,w,.2,d,color,0,-.12,0);}
  spot(id,label,x,z,meta={}){const marked=meta.boarding||meta.alighting,ring=new THREE.Mesh(new THREE.RingGeometry(marked?1.05:.62,marked?1.28:.72,40),new THREE.MeshBasicMaterial({color:marked?0xffd334:0xa6e5b0,transparent:true,opacity:.95,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(x,marked&&this.mode==='platform'?.335:.025,z);this.root.add(ring);const spot={id,label,x,z,ring,...meta};this.spots.push(spot);if(marked){const height=this.mode==='platform'?1.65:.75,y=height/2+.04,text=meta.boarding?'탑승 위치':this.mode==='vehicle'?'하차 위치':'하차 후 전진';sign(this.root,text,2.8,.64,x,this.mode==='platform'?2.75:1.9,z-1.15,'#e6b820','#172f2b');const beacon=cylinder(this.root,.09,height,0xffd334,x,y,z-.72,12);beacon.material=mat(0xffd334,{emissive:0xffb900,emissiveIntensity:1.8,roughness:.35});spot.beacon=beacon;}return spot;}
  people(count,area={x:7,z:45,offset:0}){for(let i=0;i<count;i++){const npc=createNpc(this.heroModel,i),x=Math.sin(i*9.27)*area.x,z=(i/count-.5)*area.z+area.offset,spacing=area.z/count,roam=Math.min(7.8,spacing*.38*(area.roamMultiplier??1));const safeX=this.mode==='street'&&this.connectedEntrance&&this.npcBlocked(x,z)?STATION_ENTRANCE.opening.left-.55:x;npc.g.position.set(safeX,0,z);npc.baseX=safeX;npc.baseZ=z;npc.minZ=Math.max(area.offset-area.z/2,z-roam);npc.maxZ=Math.min(area.offset+area.z/2,z+roam);this.root.add(npc.g);this.npcs.push(npc);}}
- setStage(mode,data={}){this.clear();this.mode=mode;this.intro=!!data.intro;this.connectedEntrance=Boolean(mode==='street'&&data.connectedEntrance&&this.transit.entrance&&!this.busOnly);this.entranceActive=false;this.cameraTurn=0;this.cameraFacing=0;this.arrivalCamera=Boolean(data.fromEntrance);this.scene.background.set(mode==='hall'||mode==='exit-hall'||mode==='platform'?0xd2d7c7:0xdbe5d7);this.scene.fog.color.copy(this.scene.background);this.hero.visible=true;this.hero.rotation.y=0;this.desiredYaw=0;this.heroAnimator.reset();if(mode==='street'){if(data.legacyStreet)this.street(data);else populateGongdeok(this);if(this.connectedEntrance)this.buildEntranceConnection();}if(mode==='hall'||mode==='exit-hall')this.hall(data);if(mode==='platform')this.platform(data);if(mode==='vehicle')this.vehicle(data);if(mode==='office'||mode==='exit-street')this.office(data);this.hero.position.set(data.spawnX??0,mode==='platform'?.3:0,data.spawnZ??(mode==='street'?22:mode==='hall'||mode==='exit-hall'?14:mode==='platform'?8:mode==='vehicle'?5:22));const closeCamera=mode==='platform'||mode==='hall'||mode==='exit-hall'||mode==='vehicle';const cameraHeight=data.fromEntrance?2.45:closeCamera?3.4:5.3;const cameraDepth=data.fromEntrance?3.45:mode==='vehicle'?3.4:closeCamera?4.85:9;this.camera.position.copy(this.hero.position).add(new THREE.Vector3(0,cameraHeight,cameraDepth));this.camera.lookAt(this.hero.position.x,1,this.hero.position.z-3);}
+ setStage(mode,data={}){this.clear();this.mode=mode;this.intro=!!data.intro;this.connectedEntrance=Boolean(mode==='street'&&data.connectedEntrance&&this.transit.entrance&&!this.busOnly);this.entranceActive=false;this.arrivalCamera=Boolean(data.fromEntrance);this.scene.background.set(mode==='hall'||mode==='exit-hall'||mode==='platform'?0xd2d7c7:0xdbe5d7);this.scene.fog.color.copy(this.scene.background);this.hero.visible=true;this.heroModel.visible=true;this.hero.rotation.y=0;this.desiredYaw=0;this.heroAnimator.reset();if(mode==='street'){if(data.legacyStreet)this.street(data);else populateGongdeok(this);if(this.connectedEntrance)this.buildEntranceConnection();}if(mode==='hall'||mode==='exit-hall')this.hall(data);if(mode==='platform')this.platform(data);if(mode==='vehicle')this.vehicle(data);if(mode==='office'||mode==='exit-street')this.office(data);this.hero.position.set(data.spawnX??0,mode==='platform'?.3:0,data.spawnZ??(mode==='street'?22:mode==='hall'||mode==='exit-hall'?14:mode==='platform'?8:mode==='vehicle'?5:22));const closeCamera=mode==='platform'||mode==='hall'||mode==='exit-hall'||mode==='vehicle';const cameraHeight=data.fromEntrance?2.45:closeCamera?3.4:5.3;const cameraDepth=data.fromEntrance?3.45:mode==='vehicle'?3.4:closeCamera?4.85:9;this.camera.position.copy(this.hero.position).add(new THREE.Vector3(0,cameraHeight,cameraDepth));this.camera.lookAt(this.hero.position.x,1,this.hero.position.z-3);if(!this.intro&&(mode==='hall'||mode==='exit-hall'||mode==='platform')){this.root.updateMatrixWorld(true);this.followCamera(0,false,true);}}
  street(data){this.floor(250,260,0xb8c2a5);cube(this.root,22,.16,150,C.pavement,0,-.01,-15);cube(this.root,17,.1,160,C.road,20,-.03,-15);for(let i=0;i<30;i++){cube(this.root,22,.015,.035,0xb8bca9,0,.08,38-i*4);cube(this.root,.35,.02,2.7,0xe9d6a2,5,.085,38-i*4);}for(let i=0;i<18;i++){cube(this.root,.12,.025,3.5,0xe5dba6,19,.04,35-i*8);cube(this.root,.12,.025,3.5,0xe5dba6,20,.04,35-i*8);}for(const side of [-1,1])for(let i=0;i<11;i++){const z=28-i*15,w=8+(i%3)*2,h=8+(i*7%5)*5,x=side<0?-19:39;const color=[0xc3c6b4,0xd8d2be,0xb8c8c0,0xd2c8b4,0xacbbb3][i%5];cube(this.root,w,h,12,color,x,h/2,z);cube(this.root,w+.3,.25,12.3,0x9baa9d,x,h,z);for(let yy=3;yy<h-1;yy+=3)for(let xx=-w/2+1;xx<w/2;xx+=2)cube(this.root,1.1,1.8,.08,C.glass,x+xx,yy,z+6.05,{metalness:.2,roughness:.4});if(side<0&&i<6){const names=['서울커피','오늘의 빵','편의점','아침식당','책방 공덕','꽃, 오늘'];sign(this.root,names[i],7.5,.85,x,2.7,z+6.16,i%2?'#4a695c':'#8b765b');cube(this.root,7.5,2.3,.1,0x798a7d,x,1.3,z+6.1);}}for(let i=0;i<8;i++){tree(this.root,9,23-i*14);cylinder(this.root,.065,5.5,C.ink,12,2.75,23-i*14);cube(this.root,1.6,.12,.35,C.ink,11.3,5.5,23-i*14);}bench(this.root,-8,-2);bench(this.root,8,-29);this.stationEntrance(data.station||'공덕',data.line||'5');this.streetBus=this.busModel(12,-42);this.busShelter(8,-42);this.spot('station','역으로 들어가기',-5,-24);this.spot('bus','버스 정류장에서 기다리기',7,-42);this.bounds={minX:-10,maxX:10,minZ:-48,maxZ:32};this.people(14,{x:7,z:76,offset:-5,roamMultiplier:3});const distant=cube(this.root,2,27,2,0xb4c3ba,-2,13.5,-110);cylinder(this.root,.35,10,0x8ea899,-2,32,-110);sign(this.root,'서울의 아침',4,1,-5,2.3,26,'#527260');}
  stationEntrance(name,line){cube(this.root,5.8,2.7,4.5,0xb8beb0,-5,1.25,-26);cube(this.root,4.9,2.3,.12,0x3e5648,-5,1.12,-23.7);for(const s of [-1,1])cube(this.root,.28,3,4.8,0xe2ddc8,-5+s*2.8,1.5,-25.6);cube(this.root,6.3,.25,5,0x9ca79b,-5,2.9,-25.8);sign(this.root,`${line}   ${name}역  ↙`,5.6,.75,-5,2.65,-23.3,'#31594e');for(let i=0;i<6;i++)cube(this.root,4.3,.1,1.3,0x8a9686,-5,.07-i*.05,-23.9-i*.15);}
  busShelter(x,z){cube(this.root,3.4,.15,5.8,C.ink,x,3,z);for(const s of [-1,1])cube(this.root,.1,3,.1,C.ink,x+s*1.5,1.5,z+2.5);cube(this.root,3,2,.08,0x9bad99,x,1.65,z-2.5);sign(this.root,'BUS   7016',2.8,.6,x,2.5,z+2.6,'#3b684c');bench(this.root,x,z-1.5);cylinder(this.root,.08,3.4,C.ink,x-2,1.7,z+1);sign(this.root,'7016  광화문 방면',2.2,.8,x-2,2.6,z+1,'#edf0d8','#3b5c43');}
@@ -156,7 +156,7 @@ export class World{
   for(let z=-5;z<21;z+=1.45)cube(this.root,14,.018,.024,0xa5a699,0,.006,z);
   for(const x of [-.98,.98])cube(this.root,.13,.02,14,0xceb778,x,.009,9);
   sign(this.root,data.station+'역  /  '+data.line+'호선',5.5,.62,0,2.95,.60,'#38474e');
-  sign(this.root,'교통카드  ·  승강장 ↓',4.9,.61,0,2.18,3.03,'#364a43');
+  this.cameraFadeMesh(sign(this.root,'교통카드  ·  승강장 ↓',4.9,.61,0,2.18,3.03,'#364a43'));
   for(const x of [-3.82,3.82]) {
     cube(this.root,6.1,1.10,.27,0x6f7b79,x,.55,gateZ,{roughness:.46,metalness:.25});
     cube(this.root,6.1,.20,.18,0xa7b9b6,x,1.18,gateZ,{transparent:true,opacity:.46});
@@ -347,7 +347,7 @@ export class World{
   if(hit)target.copy(focus).addScaledVector(direction,Math.max(.72,hit.distance-.38));
   return target;
  }
- constrainEntranceCamera(target){
+ constrainEntranceCamera(target,steer=false){
   if(this.arrivalCamera) {
     target.y=Math.min(target.y,3.05);
     target.z=Math.min(target.z,19.03);
@@ -356,17 +356,19 @@ export class World{
   const hero=this.hero.position, e=STATION_ENTRANCE;
   const focus=this.entranceCameraFocus??=new THREE.Vector3();
   focus.set(hero.x,hero.y+1.45,hero.z);
+  if(steer){
+   // Keep the camera out of the shaft pocket before the player crosses its inside corner.
+   const enteringSide=THREE.MathUtils.smoothstep(hero.x,e.opening.right-1.5,e.opening.right-.25)
+    *(1-THREE.MathUtils.smoothstep(hero.z,e.sideOpening-.32,e.sideOpening+.7));
+   const inThroat=(1-THREE.MathUtils.smoothstep(hero.x,e.opening.right-.26,e.opening.right+.25))
+    *THREE.MathUtils.smoothstep(hero.z,e.sideOpening-.85,e.sideOpening-.2);
+   const shaftLimit=Math.max(hero.x,e.opening.right-.15);
+   target.x=THREE.MathUtils.lerp(target.x,Math.min(target.x,shaftLimit),inThroat);
+   const sideLimit=Math.max(hero.z,e.sideOpening-.32);
+   target.z=THREE.MathUtils.lerp(target.z,Math.min(target.z,sideLimit),enteringSide);
+  }
   const offset=this.entranceCameraOffset??=new THREE.Vector3();
   offset.copy(target).sub(focus);
-  for(const mesh of this.cameraFadeObjects??[]){
-    const {width=0,height=0,depth=0}=mesh.geometry.parameters??{};
-    const nearCamera=Math.abs(target.x-mesh.position.x)<width/2+.7
-      &&Math.abs(target.y-mesh.position.y)<height/2+.65
-      &&Math.abs(target.z-mesh.position.z)<depth/2+1.15;
-    const opacity=nearCamera ? .06 : 1;
-    mesh.material.opacity=opacity;
-    mesh.material.depthWrite=opacity>.5;
-  }
   // Shorten the follow ray before it reaches the soffit or a corner.
   const count=Math.max(1,Math.ceil(offset.length()/.10));
   for(let i=1;i<=count;i++){
@@ -380,40 +382,71 @@ export class World{
   }
   return target;
  }
- followCamera(dt,seated){
-  const p=this.hero.position, underground=p.y<-.6;
+ fadeEntranceSigns(){
+  const camera=this.camera.position;
+  const signPosition=this.entranceSignPosition??=new THREE.Vector3();
+  for(const mesh of this.cameraFadeObjects??[]){
+   mesh.getWorldPosition(signPosition);
+   const {width,height}=mesh.geometry.parameters;
+   // Distance to the sign face, including objects off the center ray on a tall screen.
+   const distance=Math.hypot(Math.max(0,Math.abs(camera.x-signPosition.x)-width/2),
+    Math.max(0,Math.abs(camera.y-signPosition.y)-height/2),camera.z-signPosition.z);
+   const opacity=THREE.MathUtils.smoothstep(distance,.55,1.6);
+   mesh.material.opacity=opacity;
+   mesh.material.depthWrite=opacity>.95;
+  }
+ }
+ followCamera(dt,seated,snap=false){
+  const p=this.hero.position;
   const target=this.followTarget??=new THREE.Vector3();
-  const e=STATION_ENTRANCE;
-  const turning=this.entranceActive&&underground&&p.z<=e.sideOpening&&p.z>e.end+.5;
-  const turnProgress=turning
-    ?THREE.MathUtils.clamp((p.x-e.corridorLeft)/(e.turn.x-e.corridorLeft),0,1)
-    :0;
-  const blend=1-Math.exp(-dt*8);
-  this.cameraTurn=THREE.MathUtils.lerp(this.cameraTurn??0,turnProgress,blend);
-  const turn=this.cameraTurn;
-  const entranceCamera=underground&&this.entranceActive;
-  const desiredFacing=this.desiredYaw??0;
-  this.cameraFacing??=desiredFacing;
-  const facingDelta=Math.atan2(Math.sin(desiredFacing-this.cameraFacing),Math.cos(desiredFacing-this.cameraFacing));
-  this.cameraFacing+=facingDelta*blend;
-  const facing=this.cameraFacing;
-  target.set(entranceCamera?p.x+Math.sin(facing)*2.55:p.x,
-    p.y-(seated?.45:0)+(underground?2.55:3.1),
-    entranceCamera?p.z+Math.cos(facing)*2.55
-      :p.z+(underground?2.8:this.mode==='vehicle'?3.4:4.85));
-  this.constrainEntranceCamera(target);
+  const entrance=this.entranceActive&&p.y<-.6;
+  const blend=snap?1:1-Math.exp(-dt*8);
+  let facing=0;
+  let turn=0;
+  if(entrance){
+   const e=STATION_ENTRANCE;
+   // Frame the route through both bends even when the player strafes or backtracks.
+   const enteredTurn=1-THREE.MathUtils.smoothstep(p.z,e.turn.z+.05,e.sideOpening);
+   const passedTurn=THREE.MathUtils.smoothstep(p.x,-1.9,e.turn.x);
+   const forward=1-THREE.MathUtils.smoothstep(p.z,e.turn.z-1.15,e.turn.z);
+   turn=enteredTurn*(1-forward);
+   facing=-Math.PI/2*turn*(1-passedTurn);
+   target.set(p.x+Math.sin(facing)*2.65,p.y+2.43,p.z+Math.cos(facing)*2.65);
+  }else{
+   target.set(p.x,p.y-(seated?.45:0)+3.1,p.z+(this.mode==='vehicle'?3.4:4.85));
+  }
+  this.constrainEntranceCamera(target,true);
+  if(entrance&&Math.hypot(target.x-p.x,target.z-p.z)<1.15){
+   const candidate=this.entranceCameraCandidate??=new THREE.Vector3();
+   let best=Math.hypot(target.x-p.x,target.z-p.z);
+   for(const angle of [Math.PI/3,-Math.PI/3,2*Math.PI/3,-2*Math.PI/3]){
+    candidate.set(p.x+Math.sin(facing+angle)*2.65,p.y+2.43,p.z+Math.cos(facing+angle)*2.65);
+    this.constrainEntranceCamera(candidate,true);
+    const distance=Math.hypot(candidate.x-p.x,candidate.z-p.z);
+    if(distance>best){
+     target.copy(candidate);
+     best=distance;
+    }
+    if(best>=1.35)break;
+   }
+  }
   this.constrainStationCamera(target);
   const targetFov=innerWidth<600
-    ? underground&&this.entranceActive?turn>0.15?76:64:this.mode==='vehicle'?54:this.mode==='hall'||this.mode==='exit-hall'||this.mode==='platform'?56:50
-    :48;
-  const nextFov=THREE.MathUtils.lerp(this.camera.fov,targetFov,1-Math.exp(-dt*3.6));
+    ? entrance?76+turn*10:this.mode==='vehicle'?54:this.mode==='hall'||this.mode==='exit-hall'||this.mode==='platform'?56:50
+    :entrance?58:48;
+  const nextFov=THREE.MathUtils.lerp(this.camera.fov,targetFov,snap?1:1-Math.exp(-dt*5));
   if(Math.abs(nextFov-this.camera.fov)>.04){this.camera.fov=nextFov;this.camera.updateProjectionMatrix();}
   this.camera.position.lerp(target,blend);
   this.constrainEntranceCamera(this.camera.position);
   this.constrainStationCamera(this.camera.position);
-  this.camera.lookAt(entranceCamera?p.x-Math.sin(facing)*.8:p.x,
-    p.y-(seated?.45:0)+1.25,
-    entranceCamera?p.z-Math.cos(facing)*.8:p.z-(underground?3.2:3.2));
+  const lead=entrance?.65:3.2;
+  this.camera.lookAt(p.x-Math.sin(facing)*lead,p.y-(seated?.45:0)+(entrance?1.3:1.25),p.z-Math.cos(facing)*lead);
+  if(entrance)this.fadeEntranceSigns();
+  if(this.heroModel){
+   const distance=Math.hypot(this.camera.position.x-p.x,this.camera.position.z-p.z);
+   const nearHero=distance<(this.heroModel.visible?.58:.72)&&this.camera.position.y<p.y+2.15;
+   this.heroModel.visible=!nearHero;
+  }
  }
  update(dt,time,{seated=false,rideMoving=false,intro=false,ended=false}={}){
   if(intro||ended)this.heroAnimator.advance(dt);

@@ -363,7 +363,12 @@ function refresh() {
       (r.open?' · '+(canExit(r)?'하차 가능':'하차 벨을 누르세요')+' · '+Math.ceil(r.nextAt-run.time)+'초':'')+(r.bell?' · 하차 요청':'')+(run.grip?' · 손잡이 잡는 중':'')+(run.seated?' · 착석 중':'');
     if (run.seated) hint='E · 일어나기';
     else if (run.grip) hint='Space · 손잡이 놓기';
-    else if (spot?.id==='alight') hint=canExit(r)?(r.type==='bus'?'E · 뒷문에서 하차':'↑ · 열린 문으로 걸어 하차'):'문이 열릴 때까지 기다리세요';
+    else if (spot?.id==='alight') {
+      if (!r.open) hint='문이 열릴 때까지 기다리세요';
+      else if (r.type==='train') hint='↑ · 열린 문으로 걸어 하차';
+      else if (r.bell) hint='E · 뒷문에서 하차';
+      else hint='하차하려면 벨을 눌러야 합니다. 버스 앞쪽 오른편 STOP 표시 앞에서 E를 누르세요.';
+    }
     else if (spot?.seat||spot?.id==='bell') hint='E · '+spot.label;
   } else {
     $('ride-info').hidden=true;

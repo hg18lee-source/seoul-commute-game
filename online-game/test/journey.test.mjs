@@ -374,6 +374,34 @@ test('the entrance camera frames both turns and stays clear at the edge of the l
   assert.ok(camera.position.distanceTo(before)<.2,'reversing toward the stairs does not snap the camera');
 });
 
+test('the stair camera changes framing gradually while walking down and back up', t => {
+  const previousWidth=globalThis.innerWidth;
+  t.after(()=>{globalThis.innerWidth=previousWidth;});
+  globalThis.innerWidth=1440;
+  const x=STATION_ENTRANCE.entry.x;
+  const hero={position:new Vector3(x,0,-22.4)};
+  const focus=new Vector3();
+  const camera={position:new Vector3(),fov:48,
+    updateProjectionMatrix(){},lookAt(x,y,z){focus.set(x,y,z);}};
+  const world=Object.assign(Object.create(World.prototype),{
+    mode:'street',hero,camera,entranceActive:true,arrivalCamera:false,heroModel:{visible:true},
+  });
+  world.followCamera(0,false,true);
+  let lead=hero.position.z-focus.z;
+  for(const direction of [-1,1]){
+    for(let frame=0;frame<115;frame++){
+      const p=hero.position;
+      p.z+=direction*.06;
+      p.y=entranceHeight(x,p.z);
+      world.followCamera(1/60,false);
+      const nextLead=p.z-focus.z;
+      assert.ok(Math.abs(lead-nextLead)<.1,'the aim must not jump at the stair camera transition');
+      assert.ok(world.heroModel.visible);
+      lead=nextLead;
+    }
+  }
+});
+
 test('right-side guide uses the safe floor, retains pillars, and is removed on scene cleanup', t => {
   const oldDocument=globalThis.document;
   t.after(()=>{globalThis.document=oldDocument;});

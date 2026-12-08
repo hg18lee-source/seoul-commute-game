@@ -1,0 +1,11 @@
+Source: local isolated PostgreSQL, read-only query after the gameplay-generated play-finish HTTP 201.
+SELECT play_id, course, tenths
+FROM commute_records
+WHERE play_id = '3b4dd04e-d19a-4114-99ce-ad003baf4c8e';
+
+play_id | course | tenths
+3b4dd04e-d19a-4114-99ce-ad003baf4c8e | gongdeok-chungjeongno-office-walk | 1122
+(1 row)
+
+Browser result: 01:52.2
+HTTP 201 response: tenths=1122, activeTenths=972, penaltyTenths=150.

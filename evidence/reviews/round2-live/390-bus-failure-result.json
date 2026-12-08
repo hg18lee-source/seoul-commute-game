@@ -1,0 +1,19 @@
+{
+  "results": [
+    {
+      "case": "bus-no-bell",
+      "id": "e508279f-1716-4ec5-aacf-006c4f7b3381",
+      "rows": 0,
+      "status": "cancelled",
+      "display": "출근 실패\n\n하차벨을 누르지 않아 충정로역에서 내리지 못했습니다.\n\n재도전\n메인 화면",
+      "retryId": "4738856a-2b52-4608-9d69-f963225e0e98",
+      "retryRows": 0,
+      "mainFromFailure": true
+    }
+  ],
+  "started": [
+    "e508279f-1716-4ec5-aacf-006c4f7b3381",
+    "4738856a-2b52-4608-9d69-f963225e0e98"
+  ],
+  "camSteps": []
+}

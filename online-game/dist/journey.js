@@ -85,7 +85,7 @@ export const BUS_STOPS = Object.freeze([
 export const COURSE = Object.freeze({
   id: 'gongdeok-chungjeongno-office-walk',
   label: '지하철 5호선 · 공덕 → 충정로',
-  detail: '공덕역 입장 → 5호선 충정로 하차 → 도보로 회사',
+  detail: '공덕역 입장 (애오개 방면) → 5호선 충정로역 하차 → 도보로 회사',
   transport: 'train',
   line: '5',
   origin: '공덕',

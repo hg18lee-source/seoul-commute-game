@@ -2,7 +2,11 @@
 
 ## 2라운드 로컬 변경
 
-버스의 열린 뒷문에 벨 위치·조작 안내를 추가하고 승강장 진입 카메라와 표지 배치를 조정했다. 격리 DB에서 지하철과 버스 연속 플레이를 확인했다. 데스크톱 계단·통로 왕복 검증에서 발견한 계단 카메라 전환을 보간하고, 수정 후 동일 동선과 독립 검토를 통과했다. 공개 반영은 배포 검증으로 확인한다. 상세 결과는 [round2_changes.md](round2_changes.md)에 있다.
+버스의 열린 뒷문에 벨 위치·조작 안내를 추가하고 승강장 진입 카메라와 표지 배치를 조정했다. 격리 DB에서 지하철과 버스 연속 플레이를 확인했다. 데스크톱 계단·통로 왕복 검증에서 발견한 계단 카메라 전환을 보간하고, 수정 후 동일 동선과 독립 검토를 통과했다. 게임 배포 커밋 `05f674e17a17a68e20ea454633886331e1a43e74`를 원격 `handoff/resume`에 푸시했다. Vercel Preview와 Production이 같은 커밋을 가리키며 Production 배포 `dpl_GZ2j1vcSpdDWoZUQMjxsMHhiDdqP`는 READY다. 공개 별칭은 https://seoul-commute-online.vercel.app/ 이다. 390px·1440px 공개 화면과 번들 해시를 확인했다. 전체 근거는 [round2_changes.md](round2_changes.md)에 기록했다.
+
+## 2라운드 Production 배포 완료
+
+게임 배포 커밋 `05f674e17a17a68e20ea454633886331e1a43e74`를 GitHub `handoff/resume`에 푸시했다. Preview `dpl_13WLMmo4y57Rojx1Hv3cCHHuAHRn`과 Production `dpl_GZ2j1vcSpdDWoZUQMjxsMHhiDdqP` 모두 해당 커밋을 사용한다. Production은 READY이며 공개 별칭은 https://seoul-commute-online.vercel.app/ 이다. 공개 `game.js` 및 `world.js` 해시와 390px·1440px 화면을 확인했다. 세부 기록은 [round2_changes.md](round2_changes.md)에 있다.
 
 
 ## 2026-12-08 WSL 재개 및 검증 상태

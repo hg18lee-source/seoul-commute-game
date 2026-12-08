@@ -62,3 +62,14 @@
 수정 후 브라우저의 같은 왕복 경로에서 벽이나 천장이 진행 경로 전체를 가리는 장면, 캐릭터가 과도하게 가까워져 숨겨진 표본, 계단 중간의 갑작스러운 구도 전환을 확인하지 못했다. 카메라와 캐릭터 사이 최소 수평 거리는 약 1.79m였다. 첫 굽이 역방향에서 왼쪽 상단 표지 일부는 여전히 화면 밖이었으나 바닥 화살표와 HUD가 보였다. 두 번째 굽이에서 포탈을 식별했고 승강장에서는 양쪽 방향 표지와 탑승 지점이 보였다. 소프트웨어 렌더링에서 불규칙하게 수집된 카메라 표본은 브라우저 프레임률 보증으로 쓰지 않았다. [계단 정방향](evidence/reviews/round2-desktop-camera/stairs-forward.png) · [계단 역방향](evidence/reviews/round2-desktop-camera/stairs-reverse.png) · [첫 굽이 정방향](evidence/reviews/round2-desktop-camera/first-bend-forward.png) · [첫 굽이 역방향](evidence/reviews/round2-desktop-camera/first-bend-reverse.png) · [두 번째 굽이 정방향](evidence/reviews/round2-desktop-camera/second-bend-forward.png) · [두 번째 굽이 역방향](evidence/reviews/round2-desktop-camera/second-bend-reverse.png) · [대합실](evidence/reviews/round2-desktop-camera/hall.png) · [승강장](evidence/reviews/round2-desktop-camera/rail-platform-entry.png) · [수정 전 표본](evidence/reviews/round2-desktop-camera/before-camera-samples.json) · [수정 후 표본](evidence/reviews/round2-desktop-camera/after-camera-samples.json)
 
 여정·NPC 테스트 16개와 빌드, 격리 PostgreSQL 테스트 32개, 독립 코드 재검토가 통과했다. 이전 절의 완주와 기록 대조는 그대로 보존했다.
+
+## 공개 Preview와 Production 최종 확인
+
+게임 배포 커밋은 `05f674e17a17a68e20ea454633886331e1a43e74`이며, 커밋 제목은 `Refine commute guidance and verify live routes`다. 커밋은 `handoff/resume`에 푸시했고 확인 시 원격 SHA가 일치했다.
+
+- Preview `dpl_13WLMmo4y57Rojx1Hv3cCHHuAHRn`은 READY였다. Vercel 배포 API의 `sourceCommit`은 `05f674e17a17a68e20ea454633886331e1a43e74`, ref는 `handoff/resume`였다. 보호 Preview의 `vercel curl`로 자산을 읽어 로컬 해시와 대조했다.
+- 같은 커밋을 Production에 배포했다. 배포 `dpl_GZ2j1vcSpdDWoZUQMjxsMHhiDdqP`가 READY이고 target은 production이다. Production URL은 https://seoul-commute-online-m8mfcpaa7-htsq.vercel.app, 공개 별칭은 https://seoul-commute-online.vercel.app/ 이다. 배포 API의 `sourceCommit`과 ref가 게임 배포 커밋 및 `handoff/resume`과 일치한다.
+- 공개 홈은 HTTP 200이며 `game-assets/a19710627f39e105/game.js`를 참조한다. 공개 `game.js` SHA-256은 `421d059c0737eae11759fbde120ca922ed9491e6efc114bdf52decc222f0eea9`, `world.js`는 `afd9eb60353be6ad2d688009434adc4d6dac7da1be25a8f4ccd6f170f55353bd`다. 둘 다 커밋 빌드와 일치한다.
+- `commute-deploy-screen.mjs` 브라우저 검증이 공개 주소에서 390px과 1440px 모두 PASS로 종료됐다. 자산 로드, 비로그인 화면, 가입 화면의 입력 오류 표시를 확인했다. 공개 캡처는 [390px](evidence/reviews/round2-live/production/390.png), [1440px](evidence/reviews/round2-live/production/1440.png)에 보존했다. 공개 홈 HTML 응답은 [home.html](evidence/reviews/round2-live/production/home.html)에 보존했다.
+
+운영 DB, 계정, 기록, 환경 변수는 변경하지 않았다. 문서·검증 근거 갱신은 다음 문서 전용 커밋에서 게임 배포 커밋과 구분해 기록한다.

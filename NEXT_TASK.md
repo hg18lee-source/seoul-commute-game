@@ -1,11 +1,5 @@
-# 집에서 바로 이어갈 작업
+# 다음 작업
 
-AGENTS.md, HANDOFF.md의 최신 재개 안내를 먼저 읽는다. 현재 브랜치·HEAD·diff·원격 상태를 확인하고 기존 변경을 보존한다. 이 작업의 시작 기준은 원격 `740bfc61`이며 진행 내역은 HANDOFF.md의 최신 절에 있다.
+2라운드 게임 배포 커밋 `05f674e17a17a68e20ea454633886331e1a43e74`는 GitHub `handoff/resume`에 있으며 Vercel Production 배포 `dpl_GZ2j1vcSpdDWoZUQMjxsMHhiDdqP`가 READY다. 공개 주소는 https://seoul-commute-online.vercel.app/ 이다. 390px·1440px 공개 화면과 게임 번들 해시 검증을 마쳤다.
 
-
-2라운드 버스 안내, 승강장 시야와 계단 카메라를 수정했다. 기존 실제 완주와 데스크톱 계단·통로 왕복 재검증 근거는 [round2_changes.md](round2_changes.md)에 있다.
-
-## 남은 출시 검증
-
-1. 검증한 커밋을 기존 Vercel 프로젝트 Preview에 배포하고 커밋·번들·화면을 확인한다.
-2. 승인된 동일 커밋을 Production에 배포하고 공개 주소의 메타데이터, 번들 해시와 화면을 대조한다.
+기존 실제 완주, 데스크톱 계단 왕복 검증, Preview·Production 배포 증거는 [round2_changes.md](round2_changes.md)에 있다. 실제 휴대전화 터치 검증과 데스크톱 전체 여정 완주는 남아 있다.

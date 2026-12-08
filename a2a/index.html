@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>서울 출근 QA · 로컬 자동 테스트</title>
+  <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/status.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">QA</span><div><p class="eyebrow">SEOUL COMMUTE · LOCAL</p><h1>QA 에이전트</h1></div></div>
+      <span class="local-badge"><span aria-hidden="true"></span> 이 컴퓨터에서만 실행</span>
+    </header>
+
+    <section class="intro" aria-labelledby="intro-title">
+      <div class="intro-copy"><p class="eyebrow">A2A 1.0 / JSON-RPC 2.0</p><h2 id="intro-title">테스트 요청부터 결과까지<br>한 작업으로 이어집니다.</h2><p>Agent Card를 확인하고, 실행할 테스트를 요청하세요. 정보가 필요하면 같은 작업 번호에 답변을 연결합니다.</p></div>
+      <div class="progress" aria-label="진행 순서"><span><b>01</b> 명함</span><i></i><span><b>02</b> 요청</span><i></i><span><b>03</b> 결과</span></div>
+    </section>
+
+    <div id="alert" class="alert" role="alert" hidden></div>
+
+    <section class="card agent-card" aria-labelledby="agent-title">
+      <div class="section-heading"><div><p class="eyebrow">AGENT CARD</p><h2 id="agent-title">에이전트 명함</h2></div><span class="step-number">01</span></div>
+      <div class="agent-body"><div class="agent-icon" aria-hidden="true">✓</div><div class="agent-copy"><h3 id="agent-name">명함 불러오는 중…</h3><p id="agent-description">지원 기능을 확인하고 있습니다.</p><div class="tags"><span>여정 테스트</span><span>NPC 테스트</span><span>text/plain</span></div></div></div>
+      <details class="protocol-details"><summary>연결 정보</summary><dl><dt>프로토콜</dt><dd id="protocol-version">확인 중</dd><dt>요청 주소</dt><dd id="protocol-url">확인 중</dd><dt>처리 방식</dt><dd><strong>로컬 자동 테스트 실행</strong> · AI 모델 호출 없음</dd></dl></details>
+    </section>
+
+    <section id="request-card" class="card request-card" aria-labelledby="request-title">
+      <div class="section-heading"><div><p class="eyebrow">NEW TASK</p><h2 id="request-title">무엇을 확인할까요?</h2></div><span class="step-number">02</span></div>
+      <p class="helper">검토가 필요한 내용을 적어주세요. 현재 실행기는 여정·NPC 자동 테스트만 지원합니다.</p>
+      <form id="request-form">
+        <label for="request-text">요청</label>
+        <textarea id="request-text" rows="3" maxlength="2000" placeholder="예: 이번 변경의 게임 여정 테스트를 실행해줘." required></textarea>
+        <div class="form-footer"><span class="hint">지원 범위: 여정·NPC 자동 테스트</span><button id="request-button" class="button primary" type="submit" disabled>작업 요청 <span aria-hidden="true">→</span></button></div>
+      </form>
+    </section>
+
+    <section id="task-card" class="card task-card" aria-labelledby="task-title" hidden>
+      <div class="section-heading"><div><p class="eyebrow">CURRENT TASK</p><h2 id="task-title">작업 진행</h2></div><span class="step-number">03</span></div>
+      <div class="task-id-row"><div><span class="field-label">작업 번호 · Task ID</span><code id="task-id"></code></div><button id="copy-task-id" class="button quiet" type="button">복사</button></div>
+      <div class="status-row"><span id="status-dot" class="status-dot"></span><strong id="task-status"></strong><button id="refresh-task" class="button quiet" type="button">결과 다시 조회</button></div>
+      <p id="status-detail" class="status-detail" hidden></p>
+      <div id="agent-question" class="question" hidden><span class="question-label">추가 정보가 필요합니다</span><p id="question-text"></p></div>
+      <div id="history" class="history" aria-live="polite"></div>
+      <div id="artifacts" class="artifacts" hidden></div>
+      <form id="answer-form" class="answer-form" hidden>
+        <label for="answer-text">위 작업에 답변</label>
+        <p class="answer-link">이 답변은 위 작업 번호에 자동 연결됩니다.</p>
+        <textarea id="answer-text" rows="3" maxlength="2000" placeholder="추가 정보 또는 “여정 테스트를 실행해줘”를 입력하세요." required></textarea>
+        <div class="form-footer"><span class="hint">새 작업은 생성되지 않습니다.</span><button id="answer-button" class="button primary" type="submit">같은 작업에 답변 <span aria-hidden="true">→</span></button></div>
+      </form>
+      <div id="task-error" class="task-error" hidden></div>
+      <button id="new-task" class="button secondary" type="button" hidden>새 작업 시작</button>
+    </section>
+
+    <footer><span class="footer-lock" aria-hidden="true">●</span> 각 브라우저에는 별도 임시 호출자 권한이 발급됩니다. 작업은 서버 메모리에 최대 30분 보관됩니다.</footer>
+  </main>
+</body>
+</html>

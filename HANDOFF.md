@@ -1,5 +1,15 @@
 # 서울 출근 게임 인수인계
 
+## 2026-12-08 A2A QA 로컬 서비스 (최신)
+
+- **구현 완료:** 로컬 A2A 자동 테스트 서비스. Agent Card 확인, Task 생성·ID 유지 보충, 호출자별 Task 권한, 실행 결과와 장애 Artifact 반환을 지원한다. 이를 AI 리뷰라고 표시하지 않는다.
+- **미검증:** 외부 A2A SDK 간 호환성 및 전체 규격 상호운용성.
+- **미연결:** 실제 AI 모델 실행과 모델 제공자 인증. Codex/ChatGPT 구독을 API 인증으로 사용하지 않는다.
+- **실행:** 저장소 루트에서 `node a2a/server.mjs` 실행 후 화면 주소 `http://127.0.0.1:8042/`을 연다.
+- 화면은 **A2A 1.0 / JSON-RPC 2.0**으로 표기한다. Agent Card protocolVersion, HTTP `A2A-Version: 1.0`, JSON-RPC 본문 `jsonrpc: 2.0`을 대조했다.
+- 격리 runner에서 실제 assertion 실패, 실제 spawn 시작 오류, 실제 timeout 및 종료를 API와 Chromium 화면에서 검증했다. HTTP/UI 테스트 6/6, 여정·NPC 테스트 16/16, `git diff --check`, 독립 리뷰가 통과했다. 캡처와 재현은 [a2a_changes.md](a2a_changes.md)에 있다.
+- 운영 DB·계정·기록·환경 변수 및 기존 게임·보고서 코드는 변경하지 않는다. A2A 구현·테스트·문서·검토 결과는 GitHub `handoff/resume`에 보존하며, 이 작업에서 Vercel 배포는 하지 않는다.
+
 ## 2라운드 로컬 변경
 
 버스의 열린 뒷문에 벨 위치·조작 안내를 추가하고 승강장 진입 카메라와 표지 배치를 조정했다. 격리 DB에서 지하철과 버스 연속 플레이를 확인했다. 데스크톱 계단·통로 왕복 검증에서 발견한 계단 카메라 전환을 보간하고, 수정 후 동일 동선과 독립 검토를 통과했다. 게임 배포 커밋 `05f674e17a17a68e20ea454633886331e1a43e74`를 원격 `handoff/resume`에 푸시했다. Vercel Preview와 Production이 같은 커밋을 가리키며 Production 배포 `dpl_GZ2j1vcSpdDWoZUQMjxsMHhiDdqP`는 READY다. 공개 별칭은 https://seoul-commute-online.vercel.app/ 이다. 390px·1440px 공개 화면과 번들 해시를 확인했다. 전체 근거는 [round2_changes.md](round2_changes.md)에 기록했다.

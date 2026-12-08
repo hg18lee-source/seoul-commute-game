@@ -20,11 +20,14 @@ test('rounded phase times sum to the server active time regardless of client clo
 test('completion shows prior best, first run, improvement, tie, slower run and unknown details',()=>{
   const base={tenths:750,activeTenths:600,penaltyTenths:150};
   const timing={walk:20,wait:10,ride:30};
-  for (const [previousBest,label] of [[null,'첫 완주'],[763,'00:01.3 단축'],[750,'이전 최고 기록과 동일'],[720,'00:03.0 증가']]) {
+  for (const [previousBest,label] of [[null,'첫 완주'],[763,'00:01.3 단축'],[750,'신기록 갱신 실패'],[720,'신기록 갱신 실패']]) {
     const html=finishResult({...base,previousBest},timing,2);
     assert.ok(html.includes(label));
     assert.ok(html.includes('2회 · +00:15.0'));
-    for(const time of ['01:15.0','01:00.0','00:20.0','00:10.0','00:30.0'])assert.ok(html.includes(time));
+    assert.ok(html.includes('01:15.0'));
+    assert.match(html,/NPC 충돌 패널티/);
+    assert.match(html,/다음에는 보행자와 간격을 두고 충돌 패널티를 줄여 보세요\./);
+    for(const text of ['기본 소요 시간','도보 구간','탑승 지점 대기','<dt>탑승</dt>','측정 시간','증가','페널티'])assert.ok(!html.includes(text));
   }
   assert.match(finishResult({tenths:601},null),/미집계/);
 });
